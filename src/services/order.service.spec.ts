@@ -303,6 +303,15 @@ describe("addItems / voidLine ownership", () => {
     ).rejects.toThrow(ORDER_FORBIDDEN);
   });
 
+  it("voidLine rejects a settled order", async () => {
+    vi.mocked(findOrderById).mockResolvedValue(makeOrder({ status: "COMPLETED" }));
+
+    await expect(
+      voidLine(ctx, { orderId: "o1", itemId: "l1", reason: "spill" }),
+    ).rejects.toThrow(ORDER_NOT_OPEN);
+    expect(setLineState).not.toHaveBeenCalled();
+  });
+
   it("voidLine rejects a line not on the order", async () => {
     vi.mocked(findOrderById).mockResolvedValue(makeOrder({ items: [] }));
 

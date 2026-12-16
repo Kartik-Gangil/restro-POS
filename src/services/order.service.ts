@@ -298,6 +298,11 @@ export const voidLine = async (
   input: VoidLineInput,
 ): Promise<void> => {
   const order = await loadOwnedOrder(ctx.restaurantId, input.orderId);
+  // A settled (or voided) bill is final: voiding a line now would leave the
+  // invoice totals stale and put the stock back after it was sold.
+  if (order.status !== "OPEN") {
+    throw new Error(ORDER_NOT_OPEN);
+  }
   const line = order.items.find((i) => i.id === input.itemId);
   if (!line) {
     throw new Error(ORDER_ITEM_NOT_FOUND);
