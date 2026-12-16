@@ -104,6 +104,59 @@ describe("orderRepository", () => {
     expect(created.modifiers.create[0]).toMatchObject({ name: "Extra sugar" });
   });
 
+  it("createOrder retries with the next number when two orders clash", async () => {
+    orderCreate
+      .mockRejectedValueOnce(
+        Object.assign(new Error("Unique constraint failed"), {
+          code: "P2002",
+          meta: { target: ["restaurantId", "orderNumber"] },
+        }),
+      )
+      .mockResolvedValueOnce({ id: "o2" });
+    orderFindFirst.mockResolvedValue({ orderNumber: 5 });
+
+    await createOrder({
+      restaurantId: "res_1",
+      orderNumber: 5,
+      idempotencyKey: "key12345",
+      orderType: "TAKEAWAY",
+      tableLabel: null,
+      tableId: null,
+      customerName: null,
+      customerPhone: null,
+      customerAddress: null,
+      note: null,
+      placedById: "u1",
+      placedByStaffId: null,
+      items: [line()],
+    });
+
+    expect(orderCreate).toHaveBeenCalledTimes(2);
+    expect(orderCreate.mock.calls[1][0].data.orderNumber).toBe(6);
+  });
+
+  it("createOrder does not retry other errors", async () => {
+    orderCreate.mockRejectedValueOnce(new Error("boom"));
+    await expect(
+      createOrder({
+        restaurantId: "res_1",
+        orderNumber: 5,
+        idempotencyKey: "key12345",
+        orderType: "TAKEAWAY",
+        tableLabel: null,
+        tableId: null,
+        customerName: null,
+        customerPhone: null,
+        customerAddress: null,
+        note: null,
+        placedById: "u1",
+        placedByStaffId: null,
+        items: [line()],
+      }),
+    ).rejects.toThrow("boom");
+    expect(orderCreate).toHaveBeenCalledTimes(1);
+  });
+
   it("maxOrderNumber returns the top number or 0", async () => {
     orderFindFirst.mockResolvedValue({ orderNumber: 12 });
     await expect(maxOrderNumber("res_1")).resolves.toBe(12);
