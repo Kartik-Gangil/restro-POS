@@ -431,7 +431,7 @@ model Order {
   restaurantId    String
   orderNumber     Int
   invoiceNumber   Int?
-  idempotencyKey  String       @unique
+  idempotencyKey  String
   orderType       OrderType    @default(TAKEAWAY)
   status          OrderStatus  @default(OPEN)
   tableLabel      String?
@@ -468,6 +468,7 @@ model Order {
   @@unique([restaurantId, orderNumber])
   @@index([restaurantId, status])
   @@index([tableId])
+  @@unique([restaurantId, idempotencyKey])
 }
 
 /// One line on an order — fully snapshotted from the menu at add time.

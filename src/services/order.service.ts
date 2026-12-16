@@ -195,7 +195,10 @@ export const createOrder = async (
   ctx: OrderContext,
   input: CreateOrderInput,
 ): Promise<OrderDTO> => {
-  const existing = await findOrderByIdempotencyKey(input.idempotencyKey);
+  const existing = await findOrderByIdempotencyKey(
+    ctx.restaurantId,
+    input.idempotencyKey,
+  );
   if (existing) {
     return mapOrder(existing);
   }

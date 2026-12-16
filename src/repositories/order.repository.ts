@@ -111,11 +111,14 @@ export const findOrderById = (
 ): Promise<OrderWithRelations | null> =>
   prisma.order.findUnique({ where: { id }, include: ORDER_INCLUDE });
 
+/** Idempotency keys are scoped per restaurant, so one tenant can never read
+ *  back another tenant's order by reusing or guessing its key. */
 export const findOrderByIdempotencyKey = (
+  restaurantId: string,
   key: string,
 ): Promise<OrderWithRelations | null> =>
   prisma.order.findUnique({
-    where: { idempotencyKey: key },
+    where: { restaurantId_idempotencyKey: { restaurantId, idempotencyKey: key } },
     include: ORDER_INCLUDE,
   });
 
