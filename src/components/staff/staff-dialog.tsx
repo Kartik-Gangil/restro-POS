@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -114,12 +114,14 @@ export function StaffDialog({
   };
 
   const pinValid = /^\d{4,6}$/.test(pin);
-  const disabled =
-    save.isPending ||
-    !form.employeeCode.trim() ||
-    !form.name.trim() ||
-    !form.phone.trim() ||
-    (!staff && !pinValid);
+  // Say what's still missing instead of silently disabling Save.
+  const missing = [
+    !form.employeeCode.trim() && "Employee ID",
+    !form.name.trim() && "Full name",
+    !form.phone.trim() && "Phone",
+    !staff && !pinValid && "a 4–6 digit PIN",
+  ].filter((m): m is string => Boolean(m));
+  const disabled = save.isPending || missing.length > 0;
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
@@ -134,7 +136,7 @@ export function StaffDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <Field>
-              <FieldLabel htmlFor="st-code">Employee ID</FieldLabel>
+              <FieldLabel htmlFor="st-code">Employee ID *</FieldLabel>
               <Input
                 id="st-code"
                 value={form.employeeCode}
@@ -144,7 +146,7 @@ export function StaffDialog({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="st-name">Full name</FieldLabel>
+              <FieldLabel htmlFor="st-name">Full name *</FieldLabel>
               <Input
                 id="st-name"
                 value={form.name}
@@ -153,7 +155,7 @@ export function StaffDialog({
               />
             </Field>
             <Field className="col-span-2">
-              <FieldLabel htmlFor="st-phone">Phone</FieldLabel>
+              <FieldLabel htmlFor="st-phone">Phone *</FieldLabel>
               <PhoneInput
                 id="st-phone"
                 initialValue={staff?.phone}
@@ -201,7 +203,9 @@ export function StaffDialog({
 
           {staff ? null : (
             <Field>
-              <FieldLabel htmlFor="st-pin">POS PIN (4–6 digits)</FieldLabel>
+              <FieldLabel htmlFor="st-pin">
+                POS PIN (4–6 digits){staff ? "" : " *"}
+              </FieldLabel>
               <Input
                 id="st-pin"
                 inputMode="numeric"
@@ -363,6 +367,11 @@ export function StaffDialog({
             </div>
           </div>
 
+          {missing.length > 0 ? (
+            <FieldDescription>
+              Required: {missing.join(", ")}. Fields marked * are required.
+            </FieldDescription>
+          ) : null}
           <DialogFooter>
             <Button type="submit" disabled={disabled}>
               {save.isPending ? "Saving…" : "Save"}
