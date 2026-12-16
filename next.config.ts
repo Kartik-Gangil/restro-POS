@@ -1,8 +1,12 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
+  turbopack: {
+    root: path.resolve(__dirname),
+  },
   allowedDevOrigins: ['192.168.1.*'],
   experimental: {
     // Allow logo/cover/gallery image (≤5 MB) and short promo video uploads

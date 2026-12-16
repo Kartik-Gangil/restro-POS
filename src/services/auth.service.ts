@@ -1,46 +1,63 @@
 import type { User } from "@/generated/prisma/client";
-import { FB_AUTH_ERROR, verifyFirebaseIdToken } from "@/lib/firebase-auth";
-import { findUserByPhone, resetPinCounters } from "@/repositories/user.repository";
+import { verifyFirebaseIdToken, findOrCreateUserByPhone } from "@/lib/firebase-auth";
+import { hashPassword, verifyPassword } from "@/lib/password";
+import type { EmailLoginInput, EmailSignupInput } from "@/lib/validators/auth";
+import {
+  createUser,
+  findUserByEmail,
+  findUserByPhone,
+} from "@/repositories/user.repository";
 
 export const OTP_USER_NOT_FOUND = "OTP_USER_NOT_FOUND";
-export { FB_AUTH_ERROR };
+export const FB_AUTH_ERROR = "FB_AUTH_ERROR";
+export const EMAIL_ALREADY_IN_USE = "EMAIL_ALREADY_IN_USE";
+export const INVALID_EMAIL_CREDENTIALS = "INVALID_EMAIL_CREDENTIALS";
+
+// Used to keep timing uniform when an email is missing or has no passwordHash.
+const DUMMY_PASSWORD_HASH =
+  "scrypt$00000000000000000000000000000000$" + "00".repeat(64);
 
 /**
- * Only a registered, active (non-suspended, non-deleted) user may sign in.
- * Managers are created by an admin when a restaurant is onboarded — a verified
- * phone alone must never mint a new MANAGER account.
+ * Resolve a user by phone for login routing.
+ * Returns the user if found and active; returns null if the phone isn't
+ * registered yet (Firebase will create the account on OTP verification).
+ * Throws for suspended/deleted/inactive users.
  */
-const findEligibleUser = async (phone: string): Promise<User> => {
+const findEligibleUser = async (phone: string): Promise<User | null> => {
   const user = await findUserByPhone(phone);
-  if (!user || user.deletedAt || user.suspendedAt || !user.isActive) {
+  if (!user) {
+    return null;
+  }
+  if (user.deletedAt || user.suspendedAt || !user.isActive) {
     throw new Error(OTP_USER_NOT_FOUND);
   }
   return user;
 };
 
 /**
- * Verify a Firebase ID token (issued after the client confirmed the SMS code)
- * and return the matching user's id. Unregistered phones are rejected.
- * A successful OTP sign-in also clears any PIN lockout.
+ * Verify a Firebase ID token and return the user's id.
+ * If the phone isn't registered yet, a new User is created.
  */
 export const verifyFirebase = async (idToken: string): Promise<string> => {
-  const { phone } = await verifyFirebaseIdToken(idToken);
-  const user = await findEligibleUser(phone);
-  if (user.pinFailedAttempts > 0 || user.pinLockedUntil) {
-    await resetPinCounters(user.id);
+  try {
+    const { phone } = await verifyFirebaseIdToken(idToken);
+    return findOrCreateUserByPhone(phone);
+  } catch {
+    throw new Error(FB_AUTH_ERROR);
   }
-  return user.id;
 };
 
 /**
  * Decide the login method after the phone step.
- * - Registered user with a usable PIN (set and not locked out) → "pin".
- * - Registered user without a PIN, or locked out → "otp" (client sends the SMS via Firebase).
- * Throws OTP_USER_NOT_FOUND for unknown, suspended, deleted or inactive users,
- * so no SMS is ever sent to an unregistered number.
+ * - If the user exists with a usable PIN (set and not locked out) → "pin".
+ * - Otherwise (new user or no PIN) → "otp" (Firebase handles SMS and account creation).
+ * Throws if the phone belongs to a suspended/deleted/inactive user.
  */
 export const startLogin = async (phone: string): Promise<"pin" | "otp"> => {
   const user = await findEligibleUser(phone);
+  if (!user) {
+    return "otp";
+  }
   const locked = user.pinLockedUntil
     ? user.pinLockedUntil.getTime() > Date.now()
     : false;
@@ -48,4 +65,54 @@ export const startLogin = async (phone: string): Promise<"pin" | "otp"> => {
     return "pin";
   }
   return "otp";
+};
+
+/**
+ * Register a new manager account with email + password (without requiring a
+ * phone number). Fails if the email is already registered.
+ */
+export const signupWithEmail = async (
+  input: EmailSignupInput,
+): Promise<string> => {
+  const existing = await findUserByEmail(input.email);
+  if (existing) {
+    throw new Error(EMAIL_ALREADY_IN_USE);
+  }
+
+  const user = await createUser({
+    email: input.email,
+    passwordHash: hashPassword(input.password),
+    passwordUpdatedAt: new Date(),
+    name: input.name ?? null,
+    role: "MANAGER",
+    isActive: true,
+  });
+
+  return user.id;
+};
+
+/**
+ * Verify an email + password against an active manager account and return the
+ * user id. Always throws INVALID_EMAIL_CREDENTIALS on mismatch or ineligible
+ * accounts so login doesn't leak whether an email exists.
+ */
+export const loginWithEmail = async (
+  input: EmailLoginInput,
+): Promise<string> => {
+  const user = await findUserByEmail(input.email);
+  const hash = user?.passwordHash ?? DUMMY_PASSWORD_HASH;
+  const valid = verifyPassword(input.password, hash);
+
+  if (
+    !user ||
+    !user.passwordHash ||
+    user.deletedAt ||
+    user.suspendedAt ||
+    !user.isActive ||
+    !valid
+  ) {
+    throw new Error(INVALID_EMAIL_CREDENTIALS);
+  }
+
+  return user.id;
 };

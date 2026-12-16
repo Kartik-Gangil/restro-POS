@@ -56,7 +56,7 @@ export type MobileAuthKind = "manager" | "staff";
 
 export interface MobileAuthUser {
   readonly id: string;
-  readonly phone: string;
+  readonly phone: string | null;
   readonly name: string | null;
   readonly role: MobileTokenRole;
   readonly kind: MobileAuthKind;

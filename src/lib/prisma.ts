@@ -13,10 +13,21 @@ const createPrismaClient = (): PrismaClient =>
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
+  prismaClientClass: typeof PrismaClient | undefined;
 };
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient();
+const cachedPrisma =
+  globalForPrisma.prismaClientClass === PrismaClient
+    ? globalForPrisma.prisma
+    : undefined;
+
+if (!cachedPrisma && globalForPrisma.prisma) {
+  void globalForPrisma.prisma.$disconnect().catch(() => undefined);
+}
+
+export const prisma = cachedPrisma ?? createPrismaClient();
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
+  globalForPrisma.prismaClientClass = PrismaClient;
 }

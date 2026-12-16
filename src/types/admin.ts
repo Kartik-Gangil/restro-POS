@@ -5,7 +5,7 @@ export type AdminUserStatus = "active" | "suspended" | "deleted";
 export interface AdminUserListItemDTO {
   readonly id: string;
   readonly name: string | null;
-  readonly phone: string;
+  readonly phone: string | null;
   readonly email: string | null;
   readonly role: UserRole;
   readonly status: AdminUserStatus;
@@ -21,6 +21,6 @@ export interface RestaurantListItemDTO {
   readonly country: string;
   readonly isActive: boolean;
   readonly ownerName: string | null;
-  readonly ownerPhone: string;
+  readonly ownerPhone: string | null;
   readonly onboardedAt: string;
 }

@@ -3,18 +3,28 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { User } from "@/generated/prisma/client";
 
 vi.mock("@/lib/firebase-auth", () => ({
-  FB_AUTH_ERROR: "FB_AUTH_ERROR",
   verifyFirebaseIdToken: vi.fn(),
+  findOrCreateUserByPhone: vi.fn(),
+}));
+vi.mock("@/lib/password", () => ({
+  hashPassword: vi.fn((p: string) => `hashed:${p}`),
+  verifyPassword: vi.fn((p: string, h: string) => h === `hashed:${p}`),
 }));
 vi.mock("@/repositories/user.repository", () => ({
+  createUser: vi.fn(),
+  findUserByEmail: vi.fn(),
   findUserByPhone: vi.fn(),
   resetPinCounters: vi.fn(),
 }));
 
-import { findUserByPhone, resetPinCounters } from "@/repositories/user.repository";
+import { createUser, findUserByEmail, findUserByPhone } from "@/repositories/user.repository";
 import {
+  EMAIL_ALREADY_IN_USE,
   FB_AUTH_ERROR,
+  INVALID_EMAIL_CREDENTIALS,
   OTP_USER_NOT_FOUND,
+  loginWithEmail,
+  signupWithEmail,
   startLogin,
   verifyFirebase,
 } from "./auth.service";
@@ -32,6 +42,8 @@ const makeUser = (overrides: Partial<User> = {}): User => ({
   isActive: true,
   suspendedAt: null,
   deletedAt: null,
+  passwordHash: null,
+  passwordUpdatedAt: null,
   pinHash: null,
   pinUpdatedAt: null,
   pinFailedAttempts: 0,
@@ -46,50 +58,37 @@ const firebaseAuthModule = await import("@/lib/firebase-auth");
 describe("verifyFirebase", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("verifies the Firebase ID token and returns the user id", async () => {
     vi.mocked(firebaseAuthModule.verifyFirebaseIdToken).mockResolvedValue({
       phone: PHONE,
     });
-  });
-
-  it("verifies the Firebase ID token and returns the registered user's id", async () => {
-    vi.mocked(findUserByPhone).mockResolvedValue(makeUser());
-
-    expect(await verifyFirebase("fake-id-token")).toBe("usr_1");
-    expect(findUserByPhone).toHaveBeenCalledWith(PHONE);
-    expect(resetPinCounters).not.toHaveBeenCalled();
-  });
-
-  it("rejects a verified phone that isn't registered (no self sign-up)", async () => {
-    vi.mocked(findUserByPhone).mockResolvedValue(null);
-
-    await expect(verifyFirebase("fake-id-token")).rejects.toThrow(
-      OTP_USER_NOT_FOUND,
-    );
-  });
-
-  it("rejects a suspended user", async () => {
-    vi.mocked(findUserByPhone).mockResolvedValue(
-      makeUser({ suspendedAt: new Date() }),
+    vi.mocked(firebaseAuthModule.findOrCreateUserByPhone).mockResolvedValue(
+      "usr_1",
     );
 
-    await expect(verifyFirebase("fake-id-token")).rejects.toThrow(
-      OTP_USER_NOT_FOUND,
-    );
+    const userId = await verifyFirebase("fake-id-token");
+
+    expect(userId).toBe("usr_1");
   });
 
-  it("clears a PIN lockout after a successful OTP sign-in", async () => {
-    vi.mocked(findUserByPhone).mockResolvedValue(
-      makeUser({ pinFailedAttempts: 5, pinLockedUntil: new Date(Date.now() + 60_000) }),
+  it("creates a new user when the phone is not yet registered", async () => {
+    vi.mocked(firebaseAuthModule.verifyFirebaseIdToken).mockResolvedValue({
+      phone: "+919999999999",
+    });
+    vi.mocked(firebaseAuthModule.findOrCreateUserByPhone).mockResolvedValue(
+      "usr_new",
     );
 
-    await verifyFirebase("fake-id-token");
+    const userId = await verifyFirebase("fake-id-token");
 
-    expect(resetPinCounters).toHaveBeenCalledWith("usr_1");
+    expect(userId).toBe("usr_new");
   });
 
   it("surfaces Firebase auth errors", async () => {
     vi.mocked(firebaseAuthModule.verifyFirebaseIdToken).mockRejectedValue(
-      new Error(FB_AUTH_ERROR),
+      new Error("Invalid ID token"),
     );
 
     await expect(verifyFirebase("bad-token")).rejects.toThrow(FB_AUTH_ERROR);
@@ -126,10 +125,10 @@ describe("startLogin", () => {
     expect(await startLogin(PHONE)).toBe("otp");
   });
 
-  it("rejects an unregistered phone before any SMS is sent", async () => {
+  it("routes to OTP for an unregistered phone (account will be created)", async () => {
     vi.mocked(findUserByPhone).mockResolvedValue(null);
 
-    await expect(startLogin(PHONE)).rejects.toThrow(OTP_USER_NOT_FOUND);
+    expect(await startLogin(PHONE)).toBe("otp");
   });
 
   it("rejects a suspended user", async () => {
@@ -146,5 +145,131 @@ describe("startLogin", () => {
     );
 
     await expect(startLogin(PHONE)).rejects.toThrow(OTP_USER_NOT_FOUND);
+  });
+});
+
+describe("signupWithEmail", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("creates a new manager user with hashed password when email is unused", async () => {
+    vi.mocked(findUserByEmail).mockResolvedValue(null);
+    vi.mocked(createUser).mockResolvedValue(
+      makeUser({ id: "usr_email_1", phone: null, email: "asha@spice.test" }),
+    );
+
+    const userId = await signupWithEmail({
+      email: "asha@spice.test",
+      password: "Password123",
+      name: "Asha",
+    });
+
+    expect(userId).toBe("usr_email_1");
+    expect(createUser).toHaveBeenCalledWith({
+      email: "asha@spice.test",
+      passwordHash: "hashed:Password123",
+      passwordUpdatedAt: expect.any(Date),
+      name: "Asha",
+      role: "MANAGER",
+      isActive: true,
+    });
+  });
+
+  it("rejects signup when email is already registered", async () => {
+    vi.mocked(findUserByEmail).mockResolvedValue(
+      makeUser({ email: "asha@spice.test" }),
+    );
+
+    await expect(
+      signupWithEmail({
+        email: "asha@spice.test",
+        password: "Password123",
+      }),
+    ).rejects.toThrow(EMAIL_ALREADY_IN_USE);
+    expect(createUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("loginWithEmail", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("returns user id when email and password match", async () => {
+    vi.mocked(findUserByEmail).mockResolvedValue(
+      makeUser({
+        id: "usr_email_1",
+        phone: null,
+        email: "asha@spice.test",
+        passwordHash: "hashed:Password123",
+      }),
+    );
+
+    const userId = await loginWithEmail({
+      email: "asha@spice.test",
+      password: "Password123",
+    });
+
+    expect(userId).toBe("usr_email_1");
+  });
+
+  it("rejects unknown email, missing passwordHash, or wrong password", async () => {
+    vi.mocked(findUserByEmail).mockResolvedValueOnce(null);
+    await expect(
+      loginWithEmail({ email: "missing@spice.test", password: "Password123" }),
+    ).rejects.toThrow(INVALID_EMAIL_CREDENTIALS);
+
+    vi.mocked(findUserByEmail).mockResolvedValueOnce(
+      makeUser({ email: "asha@spice.test", passwordHash: null }),
+    );
+    await expect(
+      loginWithEmail({ email: "asha@spice.test", password: "Password123" }),
+    ).rejects.toThrow(INVALID_EMAIL_CREDENTIALS);
+
+    vi.mocked(findUserByEmail).mockResolvedValueOnce(
+      makeUser({
+        email: "asha@spice.test",
+        passwordHash: "hashed:Password123",
+      }),
+    );
+    await expect(
+      loginWithEmail({ email: "asha@spice.test", password: "WrongPassword" }),
+    ).rejects.toThrow(INVALID_EMAIL_CREDENTIALS);
+  });
+
+  it("rejects suspended, deleted, or inactive users", async () => {
+    vi.mocked(findUserByEmail).mockResolvedValueOnce(
+      makeUser({
+        email: "asha@spice.test",
+        passwordHash: "hashed:Password123",
+        suspendedAt: new Date(),
+      }),
+    );
+    await expect(
+      loginWithEmail({ email: "asha@spice.test", password: "Password123" }),
+    ).rejects.toThrow(INVALID_EMAIL_CREDENTIALS);
+
+    vi.mocked(findUserByEmail).mockResolvedValueOnce(
+      makeUser({
+        email: "asha@spice.test",
+        passwordHash: "hashed:Password123",
+        deletedAt: new Date(),
+      }),
+    );
+    await expect(
+      loginWithEmail({ email: "asha@spice.test", password: "Password123" }),
+    ).rejects.toThrow(INVALID_EMAIL_CREDENTIALS);
+
+    vi.mocked(findUserByEmail).mockResolvedValueOnce(
+      makeUser({
+        email: "asha@spice.test",
+        passwordHash: "hashed:Password123",
+        isActive: false,
+      }),
+    );
+    await expect(
+      loginWithEmail({ email: "asha@spice.test", password: "Password123" }),
+    ).rejects.toThrow(INVALID_EMAIL_CREDENTIALS);
   });
 });

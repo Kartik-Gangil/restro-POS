@@ -42,7 +42,7 @@ export function RestaurantsTable({
               <td>
                 <div>{restaurant.ownerName ?? "—"}</div>
                 <div className="text-muted-foreground text-xs">
-                  {restaurant.ownerPhone}
+                  {restaurant.ownerPhone ?? "—"}
                 </div>
               </td>
               <td className="text-muted-foreground">

@@ -46,6 +46,8 @@ const makeUser = (o: Partial<User> = {}): User => ({
   isActive: true,
   suspendedAt: null,
   deletedAt: null,
+  passwordHash: null,
+  passwordUpdatedAt: null,
   pinHash: "hashed:1234",
   pinUpdatedAt: new Date("2026-01-01T00:00:00.000Z"),
   pinFailedAttempts: 0,

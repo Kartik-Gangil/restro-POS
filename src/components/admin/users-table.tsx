@@ -47,7 +47,7 @@ export function UsersTable({
           {data.items.map((user) => (
             <tr key={user.id} className="[&>td]:px-4 [&>td]:py-3">
               <td className="font-medium">{user.name ?? "—"}</td>
-              <td className="text-muted-foreground">{user.phone}</td>
+              <td className="text-muted-foreground">{user.phone ?? user.email ?? "—"}</td>
               <td>{ROLE_LABEL[user.role]}</td>
               <td>
                 <span

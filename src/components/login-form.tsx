@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef, useEffect } from "react"
+import { useState, useRef, useEffect, useCallback } from "react"
 
 import { CoffeeIcon } from "lucide-react"
 
@@ -8,7 +8,11 @@ import {
   startLoginAction,
   verifyPinAction,
 } from "@/actions/pin.actions"
-import { verifyFirebaseAction } from "@/actions/auth.actions"
+import {
+  emailLoginAction,
+  emailSignupAction,
+  verifyFirebaseAction,
+} from "@/actions/auth.actions"
 import { PhoneInput } from "@/components/phone-input"
 import { Button } from "@/components/ui/button"
 import {
@@ -18,13 +22,16 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useServerAction } from "@/hooks/use-server-action"
 import { cn } from "@/lib/utils"
+import { emailLoginSchema, emailSignupSchema } from "@/lib/validators/auth"
 import { phoneSchema } from "@/lib/validators/shared"
 import {
   initFirebaseClient,
   signInWithPhoneNumber,
   RecaptchaVerifier,
+  getFirebaseAuth,
 } from "@/lib/firebase-client"
 import type { ConfirmationResult } from "firebase/auth"
 
@@ -34,79 +41,56 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   PIN_INVALID: "Incorrect PIN.",
   PIN_LOCKED: "Too many attempts. Use a one-time code to sign in.",
   FB_AUTH_ERROR: "Failed to verify with Firebase. Please try again.",
+  EMAIL_ALREADY_IN_USE:
+    "An account with this email already exists. Try signing in instead.",
+  INVALID_EMAIL_CREDENTIALS: "Incorrect email or password.",
 }
 
 const toAuthMessage = (raw: string) => AUTH_ERROR_MESSAGES[raw] ?? raw
 
-/** Human messages for the Firebase Auth error codes users actually hit. */
-const FIREBASE_ERROR_MESSAGES: Record<string, string> = {
-  "auth/invalid-phone-number": "That phone number isn't valid.",
-  "auth/missing-phone-number": "Enter your phone number.",
-  "auth/too-many-requests": "Too many attempts. Please wait a few minutes and try again.",
-  "auth/quota-exceeded": "SMS limit reached for today. Try again later or use your PIN.",
-  "auth/invalid-verification-code": "Incorrect verification code.",
-  "auth/code-expired": "This code has expired. Tap Resend code.",
-  "auth/captcha-check-failed": "Security check failed. Please refresh and try again.",
-  "auth/invalid-app-credential": "Security check failed. Please refresh and try again.",
-  "auth/operation-not-allowed": "Phone sign-in isn't enabled for this app (Firebase console → Authentication → Sign-in method → Phone).",
-  "auth/unauthorized-domain": "This domain isn't authorised in Firebase (Authentication → Settings → Authorized domains).",
-  "auth/billing-not-enabled": "SMS sign-in needs billing enabled on the Firebase project.",
-}
-
-const toFirebaseMessage = (error: unknown, fallback: string): string => {
-  const code =
-    typeof error === "object" && error !== null && "code" in error
-      ? String((error as { code: unknown }).code)
-      : ""
-  if (code && FIREBASE_ERROR_MESSAGES[code]) {
-    return FIREBASE_ERROR_MESSAGES[code]
-  }
-  if (code) {
-    console.error("[firebase]", code, error)
-  }
-  return error instanceof Error ? error.message : fallback
-}
-
 type Step = "phone" | "pin" | "code"
+type AuthMethod = "phone" | "email"
+type EmailMode = "signup" | "login"
 
 export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
+  const [authMethod, setAuthMethod] = useState<AuthMethod>("phone")
+  const [emailMode, setEmailMode] = useState<EmailMode>("signup")
   const [step, setStep] = useState<Step>("phone")
   const [phone, setPhone] = useState("")
   const [pin, setPin] = useState("")
   const [code, setCode] = useState("")
+  const [name, setName] = useState("")
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
-  const [firebaseReady, setFirebaseReady] = useState(false)
   const [sendingSms, setSendingSms] = useState(false)
 
   // Firebase confirmation result (returned by signInWithPhoneNumber)
   const confirmationRef = useRef<ConfirmationResult | null>(null)
+  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null)
   // Hidden container for the invisible reCAPTCHA verifier.
   // Must stay in the DOM (not display:none) so MutationObserver can measure it.
   const recaptchaContainerRef = useRef<HTMLDivElement>(null)
 
-  const recaptchaRef = useRef<RecaptchaVerifier | null>(null)
-
-  const resetRecaptcha = () => {
-    recaptchaRef.current?.clear()
-    recaptchaRef.current = null
-  }
-
-  // Clear the invisible reCAPTCHA widget when the form unmounts.
-  useEffect(() => resetRecaptcha, [])
-
-  /**
-   * Ask Firebase to text the OTP. One RecaptchaVerifier is reused for every
-   * send; creating a new one on the same element throws "reCAPTCHA has
-   * already been rendered", which broke "Resend code".
-   */
-  const sendFirebaseOtp = async (targetPhone: string) => {
-    if (!firebaseReady) {
-      setError("SMS login is not configured. Please contact your administrator.")
-      return
+  const clearRecaptcha = useCallback(() => {
+    if (recaptchaVerifierRef.current) {
+      try {
+        recaptchaVerifierRef.current.clear()
+      } catch {
+        // Ignore cleanup errors if the widget was already torn down.
+      }
+      recaptchaVerifierRef.current = null
     }
+    recaptchaContainerRef.current?.replaceChildren()
+  }, [])
+
+  useEffect(() => clearRecaptcha, [clearRecaptcha])
+
+  /** Trigger Firebase to send the SMS OTP to the entered phone number. */
+  const handleSendFirebaseOtp = useCallback(async () => {
     setSendingSms(true)
     setError(null)
     try {
@@ -114,34 +98,31 @@ export function LoginForm({
       if (!recaptchaContainerRef.current) {
         throw new Error("reCAPTCHA container not mounted")
       }
-      if (!recaptchaRef.current) {
-        recaptchaRef.current = new RecaptchaVerifier(
-          auth,
-          recaptchaContainerRef.current,
-          { size: "invisible" }
-        )
-      }
-      const confirmation = await signInWithPhoneNumber(
+      clearRecaptcha()
+      const appVerifier = new RecaptchaVerifier(
         auth,
-        targetPhone,
-        recaptchaRef.current
+        recaptchaContainerRef.current,
+        { size: "invisible" }
       )
+      recaptchaVerifierRef.current = appVerifier
+      const confirmation = await signInWithPhoneNumber(auth, phone, appVerifier)
       confirmationRef.current = confirmation
       setPin("")
       setCode("")
       setStep("code")
     } catch (error: unknown) {
-      // A failed attempt leaves the widget spent; start fresh next time.
-      resetRecaptcha()
-      setError(toFirebaseMessage(error, "Failed to send verification code."))
+      clearRecaptcha()
+      const msg =
+        error instanceof Error
+          ? error.message.includes("Firebase client config is not set")
+            ? "SMS login is not configured. Please contact your administrator."
+            : error.message
+          : "Failed to send verification code."
+      setError(msg)
     } finally {
       setSendingSms(false)
     }
-  }
-
-  const handleSendFirebaseOtp = () => {
-    void sendFirebaseOtp(phone)
-  }
+  }, [phone, clearRecaptcha])
 
   const start = useServerAction(startLoginAction, {
     onSuccess: (data) => {
@@ -149,9 +130,7 @@ export function LoginForm({
       if (data?.method === "pin") {
         setStep("pin")
       } else {
-        // No PIN (or PIN locked): text the code now. Previously this only
-        // switched to the code step and never asked Firebase to send an SMS.
-        void sendFirebaseOtp(phone)
+        void handleSendFirebaseOtp()
       }
     },
     onError: (message) => setError(toAuthMessage(message)),
@@ -163,7 +142,7 @@ export function LoginForm({
       setError(toAuthMessage(message))
       if (message === "PIN_LOCKED") {
         // Steer to Firebase OTP flow
-        handleSendFirebaseOtp()
+        void handleSendFirebaseOtp()
       }
     },
   })
@@ -173,19 +152,15 @@ export function LoginForm({
     onError: (message) => setError(toAuthMessage(message)),
   })
 
-  // Initialize Firebase client on mount
-  useEffect(() => {
-    const init = async () => {
-      try {
-        initFirebaseClient()
-        setFirebaseReady(true)
-      } catch {
-        // Firebase not configured — OTP step will show an error
-        setFirebaseReady(false)
-      }
-    }
-    init()
-  }, [])
+  const emailSignup = useServerAction(emailSignupAction, {
+    redirectTo: "/dashboard",
+    onError: (message) => setError(toAuthMessage(message)),
+  })
+
+  const emailLogin = useServerAction(emailLoginAction, {
+    redirectTo: "/dashboard",
+    onError: (message) => setError(toAuthMessage(message)),
+  })
 
   const handlePhoneSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -221,20 +196,73 @@ export function LoginForm({
         setError("No verification session. Please request a new code.")
         return
       }
-      const credential = await confirmation.confirm(code)
-      const idToken = await credential.user.getIdToken()
+      await confirmation.confirm(code)
+      const firebaseUser = getFirebaseAuth().currentUser
+      if (!firebaseUser) {
+        setError("No authenticated user. Please try again.")
+        return
+      }
+      const idToken = await firebaseUser.getIdToken()
       verifyFirebase.execute({ idToken })
     } catch (error: unknown) {
-      setError(toFirebaseMessage(error, "Verification failed."))
+      const msg =
+        error instanceof Error
+          ? error.message.includes("code") || error.message.includes("verification")
+            ? "Incorrect verification code."
+            : error.message
+          : "Verification failed."
+      setError(msg)
     }
   }
 
   const changeNumber = () => {
+    clearRecaptcha()
+    confirmationRef.current = null
     setPin("")
     setCode("")
     setError(null)
     setStep("phone")
   }
+
+  const handleAuthMethodChange = (next: string) => {
+    if (next !== "phone" && next !== "email") {
+      return
+    }
+    setError(null)
+    setAuthMethod(next)
+  }
+
+  const toggleEmailMode = () => {
+    setError(null)
+    setPassword("")
+    setEmailMode((prev) => (prev === "signup" ? "login" : "signup"))
+  }
+
+  const handleEmailSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (emailMode === "signup") {
+      const parsed = emailSignupSchema.safeParse({ name, email, password })
+      if (!parsed.success) {
+        setError(
+          parsed.error.issues[0]?.message ?? "Check your signup details"
+        )
+        return
+      }
+      setError(null)
+      emailSignup.execute(parsed.data)
+      return
+    }
+
+    const parsed = emailLoginSchema.safeParse({ email, password })
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? "Check your email and password")
+      return
+    }
+    setError(null)
+    emailLogin.execute(parsed.data)
+  }
+
+  const emailBusy = emailSignup.isPending || emailLogin.isPending
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
@@ -250,154 +278,283 @@ export function LoginForm({
         </FieldDescription>
       </div>
 
-      {step === "phone" ? (
-        <form onSubmit={handlePhoneSubmit}>
-          <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="phone">Phone number</FieldLabel>
-              <PhoneInput
-                id="phone"
-                onChange={(value) => {
-                  setPhone(value)
-                  if (error) {
-                    setError(null)
-                  }
-                }}
-                invalid={Boolean(error)}
-                disabled={start.isPending}
-              />
-              <FieldDescription>
-                Enter your PIN, or we&apos;ll text you a one-time code.
-              </FieldDescription>
-              {error ? (
-                <FieldDescription className="text-destructive">
-                  {error}
-                </FieldDescription>
-              ) : null}
-            </Field>
-            <Field>
-              <Button type="submit" disabled={start.isPending}>
-                {start.isPending ? "Please wait…" : "Continue"}
-              </Button>
-            </Field>
-          </FieldGroup>
-        </form>
-      ) : null}
+      <Tabs
+        value={authMethod}
+        onValueChange={handleAuthMethodChange}
+        className="gap-4"
+      >
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="phone">Phone OTP</TabsTrigger>
+          <TabsTrigger value="email">Email &amp; Password</TabsTrigger>
+        </TabsList>
 
-      {step === "pin" ? (
-        <form onSubmit={handlePinSubmit}>
-          <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="pin">PIN</FieldLabel>
-              <Input
-                id="pin"
-                type="password"
-                inputMode="numeric"
-                autoComplete="off"
-                maxLength={6}
-                placeholder="••••••"
-                value={pin}
-                onChange={(event) => {
-                  setPin(event.target.value.replace(/\D/g, "").slice(0, 6))
-                  if (error) {
-                    setError(null)
-                  }
-                }}
-                aria-invalid={error ? true : undefined}
-                autoFocus
-              />
-              <FieldDescription>
-                Signing in as {phone}.{" "}
-                <button
-                  type="button"
-                  className="underline"
-                  onClick={changeNumber}
-                >
-                  Change number
-                </button>
-              </FieldDescription>
-              {error ? (
-                <FieldDescription className="text-destructive">
-                  {error}
-                </FieldDescription>
-              ) : null}
-            </Field>
-            <Field>
-              <Button type="submit" disabled={verifyPin.isPending}>
-                {verifyPin.isPending ? "Verifying…" : "Sign in"}
-              </Button>
-              <FieldDescription className="text-center">
-                Forgot your PIN?{" "}
-                <button
-                  type="button"
-                  className="underline"
-                  onClick={handleSendFirebaseOtp}
-                  disabled={sendingSms}
-                >
-                  Sign in with a code instead
-                </button>
-              </FieldDescription>
-            </Field>
-          </FieldGroup>
-        </form>
-      ) : null}
+        <TabsContent value="phone">
+          {step === "phone" ? (
+            <form onSubmit={handlePhoneSubmit}>
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor="phone">Phone number</FieldLabel>
+                  <PhoneInput
+                    id="phone"
+                    initialValue={phone || undefined}
+                    onChange={(value) => {
+                      setPhone(value)
+                      if (error) {
+                        setError(null)
+                      }
+                    }}
+                    invalid={Boolean(error)}
+                    disabled={start.isPending || sendingSms}
+                  />
+                  <FieldDescription>
+                    Enter your PIN, or we&apos;ll text you a one-time code.
+                  </FieldDescription>
+                  {error ? (
+                    <FieldDescription className="text-destructive">
+                      {error}
+                    </FieldDescription>
+                  ) : null}
+                </Field>
+                <Field>
+                  <Button type="submit" disabled={start.isPending || sendingSms}>
+                    {sendingSms
+                      ? "Sending code…"
+                      : start.isPending
+                        ? "Please wait…"
+                        : "Continue"}
+                  </Button>
+                </Field>
+              </FieldGroup>
+            </form>
+          ) : null}
 
-      {step === "code" ? (
-        <form onSubmit={handleCodeSubmit}>
-          <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="code">Verification code</FieldLabel>
-              <Input
-                id="code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                placeholder="123456"
-                value={code}
-                onChange={(event) => {
-                  setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
-                  if (error) {
-                    setError(null)
-                  }
-                }}
-                aria-invalid={error ? true : undefined}
-                autoFocus
-              />
-              <FieldDescription>
-                Sent to {phone}.{" "}
-                <button
-                  type="button"
-                  className="underline"
-                  onClick={changeNumber}
-                >
-                  Change number
-                </button>
-              </FieldDescription>
-              {error ? (
-                <FieldDescription className="text-destructive">
-                  {error}
-                </FieldDescription>
+          {step === "pin" ? (
+            <form onSubmit={handlePinSubmit}>
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor="pin">PIN</FieldLabel>
+                  <Input
+                    id="pin"
+                    type="password"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    maxLength={6}
+                    placeholder="••••••"
+                    value={pin}
+                    onChange={(event) => {
+                      setPin(event.target.value.replace(/\D/g, "").slice(0, 6))
+                      if (error) {
+                        setError(null)
+                      }
+                    }}
+                    aria-invalid={error ? true : undefined}
+                    autoFocus
+                  />
+                  <FieldDescription>
+                    Signing in as {phone}.{" "}
+                    <button
+                      type="button"
+                      className="underline"
+                      onClick={changeNumber}
+                    >
+                      Change number
+                    </button>
+                  </FieldDescription>
+                  {error ? (
+                    <FieldDescription className="text-destructive">
+                      {error}
+                    </FieldDescription>
+                  ) : null}
+                </Field>
+                <Field>
+                  <Button type="submit" disabled={verifyPin.isPending || sendingSms}>
+                    {verifyPin.isPending ? "Verifying…" : "Sign in"}
+                  </Button>
+                  <FieldDescription className="text-center">
+                    Forgot your PIN?{" "}
+                    <button
+                      type="button"
+                      className="underline"
+                      onClick={() => void handleSendFirebaseOtp()}
+                      disabled={sendingSms}
+                    >
+                      {sendingSms ? "Sending code…" : "Sign in with a code instead"}
+                    </button>
+                  </FieldDescription>
+                </Field>
+              </FieldGroup>
+            </form>
+          ) : null}
+
+          {step === "code" ? (
+            <form onSubmit={handleCodeSubmit}>
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor="code">Verification code</FieldLabel>
+                  <Input
+                    id="code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    placeholder="123456"
+                    value={code}
+                    onChange={(event) => {
+                      setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
+                      if (error) {
+                        setError(null)
+                      }
+                    }}
+                    aria-invalid={error ? true : undefined}
+                    autoFocus
+                  />
+                  <FieldDescription>
+                    Sent to {phone}.{" "}
+                    <button
+                      type="button"
+                      className="underline"
+                      onClick={changeNumber}
+                    >
+                      Change number
+                    </button>
+                  </FieldDescription>
+                  {error ? (
+                    <FieldDescription className="text-destructive">
+                      {error}
+                    </FieldDescription>
+                  ) : null}
+                </Field>
+                <Field>
+                  <Button type="submit" disabled={verifyFirebase.isPending || sendingSms}>
+                    {verifyFirebase.isPending ? "Verifying…" : "Verify & continue"}
+                  </Button>
+                  <FieldDescription className="text-center">
+                    Didn&apos;t get it?{" "}
+                    <button
+                      type="button"
+                      className="underline"
+                      onClick={() => void handleSendFirebaseOtp()}
+                      disabled={sendingSms || verifyFirebase.isPending}
+                    >
+                      {sendingSms ? "Sending code…" : "Resend code"}
+                    </button>
+                  </FieldDescription>
+                </Field>
+              </FieldGroup>
+            </form>
+          ) : null}
+        </TabsContent>
+
+        <TabsContent value="email">
+          <form onSubmit={handleEmailSubmit} noValidate>
+            <FieldGroup>
+              {emailMode === "signup" ? (
+                <Field>
+                  <FieldLabel htmlFor="signup-name">Name (optional)</FieldLabel>
+                  <Input
+                    id="signup-name"
+                    type="text"
+                    autoComplete="name"
+                    placeholder="Your name"
+                    value={name}
+                    onChange={(event) => {
+                      setName(event.target.value)
+                      if (error) {
+                        setError(null)
+                      }
+                    }}
+                    disabled={emailBusy}
+                  />
+                </Field>
               ) : null}
-            </Field>
-            <Field>
-              <Button type="submit" disabled={verifyFirebase.isPending || sendingSms}>
-                {verifyFirebase.isPending ? "Verifying…" : "Verify & continue"}
-              </Button>
-              <FieldDescription className="text-center">
-                Didn&apos;t get it?{" "}
-                <button
-                  type="button"
-                  className="underline"
-                  onClick={handleSendFirebaseOtp}
-                  disabled={sendingSms || verifyFirebase.isPending}
-                >
-                  Resend code
-                </button>
-              </FieldDescription>
-            </Field>
-          </FieldGroup>
-        </form>
-      ) : null}
+              <Field>
+                <FieldLabel htmlFor="auth-email">Email</FieldLabel>
+                <Input
+                  id="auth-email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value)
+                    if (error) {
+                      setError(null)
+                    }
+                  }}
+                  aria-invalid={error ? true : undefined}
+                  disabled={emailBusy}
+                  required
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="auth-password">Password</FieldLabel>
+                <Input
+                  id="auth-password"
+                  type="password"
+                  autoComplete={
+                    emailMode === "signup" ? "new-password" : "current-password"
+                  }
+                  placeholder={
+                    emailMode === "signup" ? "At least 8 characters" : "••••••••"
+                  }
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value)
+                    if (error) {
+                      setError(null)
+                    }
+                  }}
+                  aria-invalid={error ? true : undefined}
+                  disabled={emailBusy}
+                  required
+                />
+                {error ? (
+                  <FieldDescription className="text-destructive">
+                    {error}
+                  </FieldDescription>
+                ) : null}
+              </Field>
+              <Field>
+                <Button type="submit" disabled={emailBusy}>
+                  {emailSignup.isPending
+                    ? "Creating account…"
+                    : emailLogin.isPending
+                      ? "Signing in…"
+                      : emailMode === "signup"
+                        ? "Create account"
+                        : "Sign in"}
+                </Button>
+                <FieldDescription className="text-center">
+                  {emailMode === "signup" ? (
+                    <>
+                      Already have an account?{" "}
+                      <button
+                        type="button"
+                        className="underline"
+                        onClick={toggleEmailMode}
+                        disabled={emailBusy}
+                      >
+                        Sign in
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      New here?{" "}
+                      <button
+                        type="button"
+                        className="underline"
+                        onClick={toggleEmailMode}
+                        disabled={emailBusy}
+                      >
+                        Create an account
+                      </button>
+                    </>
+                  )}
+                </FieldDescription>
+              </Field>
+            </FieldGroup>
+          </form>
+        </TabsContent>
+      </Tabs>
 
       <FieldDescription className="px-6 text-center">
         By continuing, you agree to our <a href="#">Terms of Service</a> and{" "}
