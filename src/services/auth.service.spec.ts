@@ -6,15 +6,25 @@ vi.mock("@/lib/firebase-auth", () => ({
   verifyFirebaseIdToken: vi.fn(),
   findOrCreateUserByPhone: vi.fn(),
 }));
+vi.mock("@/lib/password", () => ({
+  hashPassword: vi.fn((p: string) => `hashed:${p}`),
+  verifyPassword: vi.fn((p: string, h: string) => h === `hashed:${p}`),
+}));
 vi.mock("@/repositories/user.repository", () => ({
+  createUser: vi.fn(),
+  findUserByEmail: vi.fn(),
   findUserByPhone: vi.fn(),
   resetPinCounters: vi.fn(),
 }));
 
-import { findUserByPhone } from "@/repositories/user.repository";
+import { createUser, findUserByEmail, findUserByPhone } from "@/repositories/user.repository";
 import {
+  EMAIL_ALREADY_IN_USE,
   FB_AUTH_ERROR,
+  INVALID_EMAIL_CREDENTIALS,
   OTP_USER_NOT_FOUND,
+  loginWithEmail,
+  signupWithEmail,
   startLogin,
   verifyFirebase,
 } from "./auth.service";
@@ -32,6 +42,8 @@ const makeUser = (overrides: Partial<User> = {}): User => ({
   isActive: true,
   suspendedAt: null,
   deletedAt: null,
+  passwordHash: null,
+  passwordUpdatedAt: null,
   pinHash: null,
   pinUpdatedAt: null,
   pinFailedAttempts: 0,
@@ -133,5 +145,131 @@ describe("startLogin", () => {
     );
 
     await expect(startLogin(PHONE)).rejects.toThrow(OTP_USER_NOT_FOUND);
+  });
+});
+
+describe("signupWithEmail", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("creates a new manager user with hashed password when email is unused", async () => {
+    vi.mocked(findUserByEmail).mockResolvedValue(null);
+    vi.mocked(createUser).mockResolvedValue(
+      makeUser({ id: "usr_email_1", phone: null, email: "asha@spice.test" }),
+    );
+
+    const userId = await signupWithEmail({
+      email: "asha@spice.test",
+      password: "Password123",
+      name: "Asha",
+    });
+
+    expect(userId).toBe("usr_email_1");
+    expect(createUser).toHaveBeenCalledWith({
+      email: "asha@spice.test",
+      passwordHash: "hashed:Password123",
+      passwordUpdatedAt: expect.any(Date),
+      name: "Asha",
+      role: "MANAGER",
+      isActive: true,
+    });
+  });
+
+  it("rejects signup when email is already registered", async () => {
+    vi.mocked(findUserByEmail).mockResolvedValue(
+      makeUser({ email: "asha@spice.test" }),
+    );
+
+    await expect(
+      signupWithEmail({
+        email: "asha@spice.test",
+        password: "Password123",
+      }),
+    ).rejects.toThrow(EMAIL_ALREADY_IN_USE);
+    expect(createUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("loginWithEmail", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("returns user id when email and password match", async () => {
+    vi.mocked(findUserByEmail).mockResolvedValue(
+      makeUser({
+        id: "usr_email_1",
+        phone: null,
+        email: "asha@spice.test",
+        passwordHash: "hashed:Password123",
+      }),
+    );
+
+    const userId = await loginWithEmail({
+      email: "asha@spice.test",
+      password: "Password123",
+    });
+
+    expect(userId).toBe("usr_email_1");
+  });
+
+  it("rejects unknown email, missing passwordHash, or wrong password", async () => {
+    vi.mocked(findUserByEmail).mockResolvedValueOnce(null);
+    await expect(
+      loginWithEmail({ email: "missing@spice.test", password: "Password123" }),
+    ).rejects.toThrow(INVALID_EMAIL_CREDENTIALS);
+
+    vi.mocked(findUserByEmail).mockResolvedValueOnce(
+      makeUser({ email: "asha@spice.test", passwordHash: null }),
+    );
+    await expect(
+      loginWithEmail({ email: "asha@spice.test", password: "Password123" }),
+    ).rejects.toThrow(INVALID_EMAIL_CREDENTIALS);
+
+    vi.mocked(findUserByEmail).mockResolvedValueOnce(
+      makeUser({
+        email: "asha@spice.test",
+        passwordHash: "hashed:Password123",
+      }),
+    );
+    await expect(
+      loginWithEmail({ email: "asha@spice.test", password: "WrongPassword" }),
+    ).rejects.toThrow(INVALID_EMAIL_CREDENTIALS);
+  });
+
+  it("rejects suspended, deleted, or inactive users", async () => {
+    vi.mocked(findUserByEmail).mockResolvedValueOnce(
+      makeUser({
+        email: "asha@spice.test",
+        passwordHash: "hashed:Password123",
+        suspendedAt: new Date(),
+      }),
+    );
+    await expect(
+      loginWithEmail({ email: "asha@spice.test", password: "Password123" }),
+    ).rejects.toThrow(INVALID_EMAIL_CREDENTIALS);
+
+    vi.mocked(findUserByEmail).mockResolvedValueOnce(
+      makeUser({
+        email: "asha@spice.test",
+        passwordHash: "hashed:Password123",
+        deletedAt: new Date(),
+      }),
+    );
+    await expect(
+      loginWithEmail({ email: "asha@spice.test", password: "Password123" }),
+    ).rejects.toThrow(INVALID_EMAIL_CREDENTIALS);
+
+    vi.mocked(findUserByEmail).mockResolvedValueOnce(
+      makeUser({
+        email: "asha@spice.test",
+        passwordHash: "hashed:Password123",
+        isActive: false,
+      }),
+    );
+    await expect(
+      loginWithEmail({ email: "asha@spice.test", password: "Password123" }),
+    ).rejects.toThrow(INVALID_EMAIL_CREDENTIALS);
   });
 });

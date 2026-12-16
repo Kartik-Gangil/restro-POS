@@ -84,11 +84,10 @@ enum OrderSource {
 }
 
 /// Restaurant manager / operator account.
-/// Phone number is the primary identifier used to sign in; email is optional
-/// and can be added later for notifications (Resend).
+/// Supports phone (OTP / PIN) or email + password sign-in.
 model User {
   id              String    @id @default(cuid())
-  phone           String    @unique
+  phone           String?   @unique
   phoneVerifiedAt DateTime?
   email           String?   @unique
   emailVerifiedAt DateTime?
@@ -97,6 +96,10 @@ model User {
   isActive        Boolean   @default(true)
   suspendedAt     DateTime?
   deletedAt       DateTime?
+
+  // Optional sign-in password (scrypt-hashed) for email + password auth.
+  passwordHash      String?
+  passwordUpdatedAt DateTime?
 
   // Optional sign-in PIN (scrypt-hashed) — an alternative to the SMS OTP.
   pinHash           String?

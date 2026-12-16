@@ -290,6 +290,17 @@ Next 16.2.10 · React 19.2.4 · TypeScript 5 · Tailwind v4 · shadcn/ui + `@bas
 
 ---
 
+## Email & password auth + Firebase OTP login fix (2026-12-15 — SHIPPED)
+
+- **Phone OTP login fix (`components/login-form.tsx`):** `start.onSuccess` previously switched directly to `"code"` without calling `handleSendFirebaseOtp()` when `startLoginAction` returned `"otp"`. Fixed to trigger `handleSendFirebaseOtp()` before entering `"code"`, added `clearRecaptcha()` cleanup between attempts/on unmount, and removed the redundant async `firebaseReady` state race.
+- **Email & password signup/login (parallel to Phone OTP):**
+  - **Schema (`add_email_password_auth` migration):** `User.phone` widened to nullable (`String? @unique`), added `User.passwordHash` + `User.passwordUpdatedAt`. Updated `AdminUserListItemDTO.phone`, `RestaurantListItemDTO.ownerPhone`, `MobileAuthUser.phone` to `string | null`, and admin tables (`users-table.tsx`, `restaurants-table.tsx`) to fall back cleanly when `phone` is null.
+  - **Crypto (`lib/scrypt.ts` + `lib/password.ts`):** extracted shared `hashScrypt`/`verifyScrypt` helper used by both `lib/pin.ts` and `lib/password.ts`.
+  - **Validators/Service/Actions:** `emailSignupSchema` + `emailLoginSchema` in `lib/validators/auth.ts`; `signupWithEmail` (`EMAIL_ALREADY_IN_USE`) + `loginWithEmail` (`INVALID_EMAIL_CREDENTIALS`, dummy scrypt check + eligibility checks) in `services/auth.service.ts`; `emailSignupAction` + `emailLoginAction` in `actions/auth.actions.ts` setting `restro_session` via `createSession`.
+  - **UI (`components/login-form.tsx`):** shadcn `Tabs` (`Phone OTP` | `Email & Password`), with Sign up (default) / Sign in toggle in the Email tab.
+
+---
+
 
 ## Notes / Gotchas
 

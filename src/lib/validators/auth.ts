@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { phoneSchema } from "@/lib/validators/shared";
+import { emailSchema, phoneSchema } from "@/lib/validators/shared";
 
 export const requestOtpSchema = z.object({ phone: phoneSchema });
 export type RequestOtpInput = z.infer<typeof requestOtpSchema>;
@@ -24,3 +24,27 @@ export const verifyPinSchema = z.object({
   pin: managerPinSchema,
 });
 export type VerifyPinInput = z.infer<typeof verifyPinSchema>;
+
+export const emailSignupSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .max(120, "Name must be 120 characters or fewer")
+    .transform((val) => (val.length > 0 ? val : undefined))
+    .optional(),
+  email: emailSchema,
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(128, "Password must be 128 characters or fewer"),
+});
+export type EmailSignupInput = z.infer<typeof emailSignupSchema>;
+
+export const emailLoginSchema = z.object({
+  email: emailSchema,
+  password: z
+    .string()
+    .min(1, "Password is required")
+    .max(128, "Password must be 128 characters or fewer"),
+});
+export type EmailLoginInput = z.infer<typeof emailLoginSchema>;

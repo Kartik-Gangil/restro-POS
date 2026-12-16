@@ -36,6 +36,8 @@ const makeUser = (overrides: Partial<User> = {}): User => ({
   isActive: true,
   suspendedAt: null,
   deletedAt: null,
+  passwordHash: null,
+  passwordUpdatedAt: null,
   pinHash: null,
   pinUpdatedAt: null,
   pinFailedAttempts: 0,

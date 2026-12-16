@@ -10,6 +10,8 @@ vi.mock("@/lib/staff-auth", () => ({
   getStaffContextOrNull: vi.fn(),
 }));
 vi.mock("@/services/auth.service", () => ({
+  loginWithEmail: vi.fn(),
+  signupWithEmail: vi.fn(),
   verifyFirebase: vi.fn(),
 }));
 vi.mock("@/lib/session", () => ({
@@ -24,8 +26,17 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { createSession, destroySession } from "@/lib/session";
-import { verifyFirebase } from "@/services/auth.service";
-import { logoutAction, verifyFirebaseAction } from "./auth.actions";
+import {
+  loginWithEmail,
+  signupWithEmail,
+  verifyFirebase,
+} from "@/services/auth.service";
+import {
+  emailLoginAction,
+  emailSignupAction,
+  logoutAction,
+  verifyFirebaseAction,
+} from "./auth.actions";
 
 const ID_TOKEN = "fake-firebase-id-token";
 
@@ -59,6 +70,95 @@ describe("verifyFirebaseAction", () => {
 
     expect(result.success).toBe(false);
     expect(result.error).toBe("FB_AUTH_ERROR");
+    expect(createSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("emailSignupAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("signs up with email + password and opens a session", async () => {
+    vi.mocked(signupWithEmail).mockResolvedValue("usr_email_1");
+
+    const result = await emailSignupAction({
+      name: "  Asha ",
+      email: "  Asha@Spice.TEST ",
+      password: "Password123",
+    });
+
+    expect(result.success).toBe(true);
+    expect(signupWithEmail).toHaveBeenCalledWith({
+      name: "Asha",
+      email: "asha@spice.test",
+      password: "Password123",
+    });
+    expect(createSession).toHaveBeenCalledWith("usr_email_1");
+  });
+
+  it("rejects invalid signup fields without calling service", async () => {
+    const result = await emailSignupAction({
+      email: "bad-email",
+      password: "123",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.fieldErrors?.email).toBeDefined();
+    expect(result.fieldErrors?.password).toBeDefined();
+    expect(signupWithEmail).not.toHaveBeenCalled();
+    expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it("surfaces duplicate email error without creating session", async () => {
+    vi.mocked(signupWithEmail).mockRejectedValue(
+      new Error("EMAIL_ALREADY_IN_USE"),
+    );
+
+    const result = await emailSignupAction({
+      email: "asha@spice.test",
+      password: "Password123",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toBe("EMAIL_ALREADY_IN_USE");
+    expect(createSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("emailLoginAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("verifies email + password and opens a session", async () => {
+    vi.mocked(loginWithEmail).mockResolvedValue("usr_email_1");
+
+    const result = await emailLoginAction({
+      email: "  Asha@Spice.TEST ",
+      password: "Password123",
+    });
+
+    expect(result.success).toBe(true);
+    expect(loginWithEmail).toHaveBeenCalledWith({
+      email: "asha@spice.test",
+      password: "Password123",
+    });
+    expect(createSession).toHaveBeenCalledWith("usr_email_1");
+  });
+
+  it("surfaces invalid credentials without creating session", async () => {
+    vi.mocked(loginWithEmail).mockRejectedValue(
+      new Error("INVALID_EMAIL_CREDENTIALS"),
+    );
+
+    const result = await emailLoginAction({
+      email: "asha@spice.test",
+      password: "WrongPassword",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toBe("INVALID_EMAIL_CREDENTIALS");
     expect(createSession).not.toHaveBeenCalled();
   });
 });

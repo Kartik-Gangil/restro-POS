@@ -1,9 +1,21 @@
 import type { User } from "@/generated/prisma/client";
 import { verifyFirebaseIdToken, findOrCreateUserByPhone } from "@/lib/firebase-auth";
-import { findUserByPhone } from "@/repositories/user.repository";
+import { hashPassword, verifyPassword } from "@/lib/password";
+import type { EmailLoginInput, EmailSignupInput } from "@/lib/validators/auth";
+import {
+  createUser,
+  findUserByEmail,
+  findUserByPhone,
+} from "@/repositories/user.repository";
 
 export const OTP_USER_NOT_FOUND = "OTP_USER_NOT_FOUND";
 export const FB_AUTH_ERROR = "FB_AUTH_ERROR";
+export const EMAIL_ALREADY_IN_USE = "EMAIL_ALREADY_IN_USE";
+export const INVALID_EMAIL_CREDENTIALS = "INVALID_EMAIL_CREDENTIALS";
+
+// Used to keep timing uniform when an email is missing or has no passwordHash.
+const DUMMY_PASSWORD_HASH =
+  "scrypt$00000000000000000000000000000000$" + "00".repeat(64);
 
 /**
  * Resolve a user by phone for login routing.
@@ -53,4 +65,54 @@ export const startLogin = async (phone: string): Promise<"pin" | "otp"> => {
     return "pin";
   }
   return "otp";
+};
+
+/**
+ * Register a new manager account with email + password (without requiring a
+ * phone number). Fails if the email is already registered.
+ */
+export const signupWithEmail = async (
+  input: EmailSignupInput,
+): Promise<string> => {
+  const existing = await findUserByEmail(input.email);
+  if (existing) {
+    throw new Error(EMAIL_ALREADY_IN_USE);
+  }
+
+  const user = await createUser({
+    email: input.email,
+    passwordHash: hashPassword(input.password),
+    passwordUpdatedAt: new Date(),
+    name: input.name ?? null,
+    role: "MANAGER",
+    isActive: true,
+  });
+
+  return user.id;
+};
+
+/**
+ * Verify an email + password against an active manager account and return the
+ * user id. Always throws INVALID_EMAIL_CREDENTIALS on mismatch or ineligible
+ * accounts so login doesn't leak whether an email exists.
+ */
+export const loginWithEmail = async (
+  input: EmailLoginInput,
+): Promise<string> => {
+  const user = await findUserByEmail(input.email);
+  const hash = user?.passwordHash ?? DUMMY_PASSWORD_HASH;
+  const valid = verifyPassword(input.password, hash);
+
+  if (
+    !user ||
+    !user.passwordHash ||
+    user.deletedAt ||
+    user.suspendedAt ||
+    !user.isActive ||
+    !valid
+  ) {
+    throw new Error(INVALID_EMAIL_CREDENTIALS);
+  }
+
+  return user.id;
 };
