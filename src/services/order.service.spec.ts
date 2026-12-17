@@ -8,6 +8,9 @@ vi.mock("@/services/table.service", () => ({ resolveTableForOrder: vi.fn() }));
 vi.mock("@/services/stock-depletion.service", () => ({
   depleteForLines: vi.fn(() => Promise.resolve()),
   restoreForLines: vi.fn(() => Promise.resolve()),
+  runStockMovement: vi.fn((_label: string, _orderId: string, run: () => Promise<void>) =>
+    run().then(() => true),
+  ),
 }));
 vi.mock("@/repositories/order.repository", () => ({
   addOrderItems: vi.fn(),
