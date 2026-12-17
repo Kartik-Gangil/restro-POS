@@ -407,6 +407,11 @@ export const editMobileOrder = async (
   if (isWaiter && (wantsRemove || wantsUpdate)) {
     throw new Error(MOBILE_ORDER_FORBIDDEN_ROLE);
   }
+  // Lines on a settled or voided order are final.
+  const wantsAdd = (input.addItems?.length ?? 0) > 0;
+  if (existing.status !== "OPEN" && (wantsRemove || wantsUpdate || wantsAdd)) {
+    throw new Error(MOBILE_ORDER_INVALID_TRANSITION);
+  }
 
   await prisma.$transaction(async (tx) => {
     if (input.note !== undefined || input.customerPhone !== undefined) {
