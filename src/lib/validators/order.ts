@@ -82,6 +82,10 @@ export const settleSchema = z
   .refine((s) => s.discountType === "NONE" || s.discountValue > 0, {
     message: "Enter a discount value",
     path: ["discountValue"],
+  })
+  .refine((s) => s.discountType !== "PERCENT" || s.discountValue <= 100, {
+    message: "A percent discount can't be more than 100%",
+    path: ["discountValue"],
   });
 export type SettleInput = z.infer<typeof settleSchema>;
 
