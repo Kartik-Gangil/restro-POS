@@ -352,9 +352,14 @@ export const createMobileOrder = async (
 ): Promise<MobileOrderDto> => {
   const restaurantId = requireRestaurant(auth);
 
-  // Dedupe on clientRequestId via the `idempotencyKey` unique.
+  // Dedupe on clientRequestId via the per-restaurant `idempotencyKey` unique.
   const existing = await prisma.order.findUnique({
-    where: { idempotencyKey: input.clientRequestId },
+    where: {
+      restaurantId_idempotencyKey: {
+        restaurantId,
+        idempotencyKey: input.clientRequestId,
+      },
+    },
     include: ORDER_INCLUDE,
   });
   if (existing) return toMobileOrderDto(existing);

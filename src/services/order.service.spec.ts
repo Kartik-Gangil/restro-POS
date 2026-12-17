@@ -140,6 +140,8 @@ describe("createOrder", () => {
 
     expect(dto.orderNumber).toBe(9);
     expect(createOrderRepo).not.toHaveBeenCalled();
+    // The key is looked up inside the caller's restaurant only.
+    expect(findOrderByIdempotencyKey).toHaveBeenCalledWith("res_1", "key12345");
   });
 
   it("snapshots the line from the menu and fires it", async () => {
