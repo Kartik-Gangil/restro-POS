@@ -11,18 +11,21 @@ vi.mock("@/repositories/otp.repository", () => ({
   incrementChallengeAttempts: vi.fn(),
   consumeChallenge: vi.fn(),
   countRecentChallenges: vi.fn(),
+  countAllRecentChallenges: vi.fn(() => Promise.resolve(0)),
 }));
 
 import { hashOtpCode } from "@/lib/otp";
 import { sendSms } from "@/lib/twilio";
 import {
   consumeChallenge,
+  countAllRecentChallenges,
   countRecentChallenges,
   createOtpChallenge,
   findLatestActiveChallenge,
   incrementChallengeAttempts,
 } from "@/repositories/otp.repository";
 import {
+  GUEST_OTP_BUSY,
   GUEST_OTP_EXPIRED,
   GUEST_OTP_INVALID,
   GUEST_OTP_RATE_LIMITED,
@@ -69,6 +72,34 @@ describe("requestGuestOtp", () => {
 
     await expect(requestGuestOtp(PHONE)).rejects.toThrow(GUEST_OTP_RATE_LIMITED);
     expect(createOtpChallenge).not.toHaveBeenCalled();
+    expect(sendSms).not.toHaveBeenCalled();
+  });
+
+  it("caps codes per phone per hour", async () => {
+    vi.mocked(countRecentChallenges)
+      .mockResolvedValueOnce(0) // 30s window
+      .mockResolvedValueOnce(5) // last hour
+      .mockResolvedValueOnce(5); // last day
+
+    await expect(requestGuestOtp(PHONE)).rejects.toThrow(GUEST_OTP_RATE_LIMITED);
+    expect(sendSms).not.toHaveBeenCalled();
+  });
+
+  it("caps codes per phone per day", async () => {
+    vi.mocked(countRecentChallenges)
+      .mockResolvedValueOnce(0)
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce(10);
+
+    await expect(requestGuestOtp(PHONE)).rejects.toThrow(GUEST_OTP_RATE_LIMITED);
+    expect(sendSms).not.toHaveBeenCalled();
+  });
+
+  it("stops sending when the platform-wide hourly cap is hit", async () => {
+    vi.mocked(countRecentChallenges).mockResolvedValue(0);
+    vi.mocked(countAllRecentChallenges).mockResolvedValueOnce(300);
+
+    await expect(requestGuestOtp(PHONE)).rejects.toThrow(GUEST_OTP_BUSY);
     expect(sendSms).not.toHaveBeenCalled();
   });
 });
