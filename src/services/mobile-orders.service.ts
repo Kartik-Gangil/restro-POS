@@ -352,9 +352,14 @@ export const createMobileOrder = async (
 ): Promise<MobileOrderDto> => {
   const restaurantId = requireRestaurant(auth);
 
-  // Dedupe on clientRequestId via the `idempotencyKey` unique.
+  // Dedupe on clientRequestId via the per-restaurant `idempotencyKey` unique.
   const existing = await prisma.order.findUnique({
-    where: { idempotencyKey: input.clientRequestId },
+    where: {
+      restaurantId_idempotencyKey: {
+        restaurantId,
+        idempotencyKey: input.clientRequestId,
+      },
+    },
     include: ORDER_INCLUDE,
   });
   if (existing) return toMobileOrderDto(existing);
@@ -401,6 +406,11 @@ export const editMobileOrder = async (
   const wantsUpdate = (input.updateItems?.length ?? 0) > 0;
   if (isWaiter && (wantsRemove || wantsUpdate)) {
     throw new Error(MOBILE_ORDER_FORBIDDEN_ROLE);
+  }
+  // Lines on a settled or voided order are final.
+  const wantsAdd = (input.addItems?.length ?? 0) > 0;
+  if (existing.status !== "OPEN" && (wantsRemove || wantsUpdate || wantsAdd)) {
+    throw new Error(MOBILE_ORDER_INVALID_TRANSITION);
   }
 
   await prisma.$transaction(async (tx) => {

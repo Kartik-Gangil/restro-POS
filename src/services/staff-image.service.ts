@@ -1,4 +1,9 @@
-import sharp from "sharp";
+/**
+ * Load sharp lazily: a top-level import pulls its native binary in when the
+ * module loads, so if it fails on the server every action in the importing
+ * file (e.g. "create category") crashes, not just image uploads.
+ */
+const loadSharp = async () => (await import("sharp")).default;
 
 import { deleteObject, publicUrl, putObject } from "@/lib/storage";
 import {
@@ -44,7 +49,7 @@ export const uploadStaffPhoto = async (
     throw new Error(IMAGE_TOO_LARGE);
   }
   await assertOwned(restaurantId, staffId);
-  const optimised = await sharp(file.buffer)
+  const optimised = await (await loadSharp())(file.buffer)
     .rotate()
     .resize({ width: 512, height: 512, fit: "cover" })
     .webp({ quality: 82 })

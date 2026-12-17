@@ -91,4 +91,19 @@ describe("computeBill", () => {
     expect(bill.grandTotal).toBe(104);
     expect(bill.roundOff).toBeCloseTo(-0.37, 2);
   });
+
+  it("percent discount above 100% is capped and never goes negative", () => {
+    const bill = computeBill([line({ unitPrice: 200, taxRate: 5 })], {
+      type: "PERCENT",
+      value: 150,
+    });
+    expect(bill.discountTotal).toBe(200);
+    expect(bill.lines[0].taxable).toBe(0);
+    expect(bill.grandTotal).toBe(0);
+  });
+
+  it("negative discounts are ignored", () => {
+    const bill = computeBill([line({ unitPrice: 100 })], { type: "FLAT", value: -50 });
+    expect(bill.grandTotal).toBe(100);
+  });
 });

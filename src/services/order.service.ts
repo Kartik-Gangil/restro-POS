@@ -24,6 +24,7 @@ import { getMenu } from "@/services/menu-item.service";
 import {
   depleteForLines,
   restoreForLines,
+  runStockMovement,
 } from "@/services/stock-depletion.service";
 import { resolveTableForOrder } from "@/services/table.service";
 import type { MenuDTO } from "@/types/menu";
@@ -112,12 +113,20 @@ export const orderToBillLines = (o: OrderWithRelations): BillLineInput[] =>
 
 // ------------------------------------------------------------- snapshotting ---
 
+/**
+ * Only a signed-in manager may comp (zero-price) a line. Guests (SELF_ORDER)
+ * and waiters (no manager userId) can never comp, whatever the client sends.
+ */
+export const canCompLines = (ctx: OrderContext): boolean =>
+  (ctx.source ?? "STAFF") === "STAFF" && ctx.userId != null;
+
 const snapshotLines = (
   menu: MenuDTO,
   lines: CreateOrderInput["items"],
   startSort: number,
   state: LineState,
   source: "STAFF" | "SELF_ORDER" = "STAFF",
+  allowComp = false,
 ): OrderLineWriteData[] => {
   const itemsById = new Map(menu.items.map((i) => [i.id, i]));
   return lines.map((line, idx) => {
@@ -155,8 +164,8 @@ const snapshotLines = (
       taxRate: item.tax.rate,
       taxKind: item.tax.kind,
       taxInclusive: item.tax.inclusive,
-      isComp: line.isComp,
-      compReason: line.compReason ?? null,
+      isComp: allowComp && line.isComp,
+      compReason: allowComp && line.isComp ? (line.compReason ?? null) : null,
       state,
       source,
       sortOrder: startSort + idx,
@@ -187,12 +196,22 @@ export const createOrder = async (
   ctx: OrderContext,
   input: CreateOrderInput,
 ): Promise<OrderDTO> => {
-  const existing = await findOrderByIdempotencyKey(input.idempotencyKey);
+  const existing = await findOrderByIdempotencyKey(
+    ctx.restaurantId,
+    input.idempotencyKey,
+  );
   if (existing) {
     return mapOrder(existing);
   }
   const menu = await getMenu(ctx.restaurantId);
-  const items = snapshotLines(menu, input.items, 0, "FIRED", ctx.source ?? "STAFF");
+  const items = snapshotLines(
+    menu,
+    input.items,
+    0,
+    "FIRED",
+    ctx.source ?? "STAFF",
+    canCompLines(ctx),
+  );
   const orderNumber = (await maxOrderNumber(ctx.restaurantId)) + 1;
 
   let tableId: string | null = null;
@@ -218,11 +237,13 @@ export const createOrder = async (
     placedByStaffId: ctx.staffId ?? null,
     items,
   });
-  await depleteForLines(
-    ctx,
-    input.items.map((l) => ({ menuItemId: l.menuItemId, quantity: l.quantity })),
-    order.id,
-  ).catch(() => undefined);
+  await runStockMovement("deplete", order.id, () =>
+    depleteForLines(
+      ctx,
+      input.items.map((l) => ({ menuItemId: l.menuItemId, quantity: l.quantity })),
+      order.id,
+    ),
+  );
   return mapOrder(order);
 };
 
@@ -241,13 +262,16 @@ export const addItems = async (
     order.items.length,
     "UNSENT",
     ctx.source ?? "STAFF",
+    canCompLines(ctx),
   );
   const updated = await addOrderItems(input.orderId, items);
-  await depleteForLines(
-    ctx,
-    input.items.map((l) => ({ menuItemId: l.menuItemId, quantity: l.quantity })),
-    input.orderId,
-  ).catch(() => undefined);
+  await runStockMovement("deplete", input.orderId, () =>
+    depleteForLines(
+      ctx,
+      input.items.map((l) => ({ menuItemId: l.menuItemId, quantity: l.quantity })),
+      input.orderId,
+    ),
+  );
   return mapOrder(updated);
 };
 
@@ -282,17 +306,24 @@ export const voidLine = async (
   input: VoidLineInput,
 ): Promise<void> => {
   const order = await loadOwnedOrder(ctx.restaurantId, input.orderId);
+  // A settled (or voided) bill is final: voiding a line now would leave the
+  // invoice totals stale and put the stock back after it was sold.
+  if (order.status !== "OPEN") {
+    throw new Error(ORDER_NOT_OPEN);
+  }
   const line = order.items.find((i) => i.id === input.itemId);
   if (!line) {
     throw new Error(ORDER_ITEM_NOT_FOUND);
   }
   await setLineState(input.itemId, "VOID", input.reason);
   if (line.state !== "VOID") {
-    await restoreForLines(
-      ctx,
-      [{ menuItemId: line.menuItemId, quantity: line.quantity }],
-      order.id,
-    ).catch(() => undefined);
+    await runStockMovement("restore", order.id, () =>
+      restoreForLines(
+        ctx,
+        [{ menuItemId: line.menuItemId, quantity: line.quantity }],
+        order.id,
+      ),
+    );
   }
 };
 
@@ -305,13 +336,15 @@ export const voidWholeOrder = async (
     throw new Error(ORDER_NOT_OPEN);
   }
   await voidOrderRepo(input.orderId, ctx.userId, input.reason);
-  await restoreForLines(
-    ctx,
-    order.items
+  await runStockMovement("restore", input.orderId, () =>
+    restoreForLines(
+      ctx,
+      order.items
       .filter((i) => i.state !== "VOID")
       .map((i) => ({ menuItemId: i.menuItemId, quantity: i.quantity })),
-    input.orderId,
-  ).catch(() => undefined);
+      input.orderId,
+    ),
+  );
 };
 
 export const listOrders = async (

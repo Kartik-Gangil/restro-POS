@@ -11,6 +11,7 @@ vi.mock("@/repositories/restaurant.repository", () => ({
 }));
 vi.mock("@/repositories/user.repository", () => ({
   createUser: vi.fn(),
+  findUserByEmail: vi.fn(),
   findUserByPhone: vi.fn(),
 }));
 
@@ -20,11 +21,16 @@ import {
   findRestaurantByUsername,
   findRestaurantsPaginated,
 } from "@/repositories/restaurant.repository";
-import { createUser, findUserByPhone } from "@/repositories/user.repository";
+import {
+  createUser,
+  findUserByEmail,
+  findUserByPhone,
+} from "@/repositories/user.repository";
 import {
   generateUniqueUsername,
   listRestaurants,
   onboardRestaurant,
+  OWNER_MISMATCH,
 } from "./restaurant.service";
 
 const makeUser = (overrides: Partial<User> = {}): User => ({
@@ -156,6 +162,63 @@ describe("onboardRestaurant", () => {
     expect(createRestaurant).toHaveBeenCalledWith(
       expect.objectContaining({ owner: { connect: { id: "usr_new" } } }),
     );
+  });
+
+  it("reuses an email-only manager as the owner", async () => {
+    vi.mocked(findUserByEmail).mockResolvedValue(
+      makeUser({ id: "usr_mail", phone: null, email: "owner@example.com" }),
+    );
+    vi.mocked(findRestaurantBySlug).mockResolvedValue(null);
+    vi.mocked(findRestaurantByUsername).mockResolvedValue(null);
+    vi.mocked(createRestaurant).mockResolvedValue(
+      makeRestaurant({ ownerId: "usr_mail" }),
+    );
+
+    await onboardRestaurant({
+      name: "Spice Route",
+      ownerEmail: "owner@example.com",
+      country: "IN",
+    });
+
+    expect(findUserByPhone).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
+    expect(createRestaurant).toHaveBeenCalledWith(
+      expect.objectContaining({ owner: { connect: { id: "usr_mail" } } }),
+    );
+  });
+
+  it("creates an email-only owner when the email is new", async () => {
+    vi.mocked(findUserByEmail).mockResolvedValue(null);
+    vi.mocked(createUser).mockResolvedValue(makeUser({ id: "usr_new2" }));
+    vi.mocked(findRestaurantBySlug).mockResolvedValue(null);
+    vi.mocked(findRestaurantByUsername).mockResolvedValue(null);
+    vi.mocked(createRestaurant).mockResolvedValue(makeRestaurant());
+
+    await onboardRestaurant({
+      name: "Spice Route",
+      ownerEmail: "new@example.com",
+      country: "IN",
+    });
+
+    expect(createUser).toHaveBeenCalledWith({
+      email: "new@example.com",
+      name: null,
+    });
+  });
+
+  it("refuses when phone and email belong to different accounts", async () => {
+    vi.mocked(findUserByPhone).mockResolvedValue(makeUser({ id: "a" }));
+    vi.mocked(findUserByEmail).mockResolvedValue(makeUser({ id: "b" }));
+
+    await expect(
+      onboardRestaurant({
+        name: "Spice Route",
+        ownerPhone: "+919876543210",
+        ownerEmail: "x@example.com",
+        country: "IN",
+      }),
+    ).rejects.toThrow(OWNER_MISMATCH);
+    expect(createRestaurant).not.toHaveBeenCalled();
   });
 
   it("appends a suffix when the slug is taken", async () => {

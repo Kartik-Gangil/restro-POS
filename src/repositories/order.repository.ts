@@ -84,7 +84,7 @@ const lineCreate = (items: OrderLineWriteData[]) => {
   }));
 };
 
-export const createOrder = (
+const insertOrder = (
   data: CreateOrderData,
 ): Promise<OrderWithRelations> =>
   prisma.order.create({
@@ -106,16 +106,53 @@ export const createOrder = (
     include: ORDER_INCLUDE,
   });
 
+/** True when `err` is a Prisma unique violation (P2002) on `field`. */
+const isUniqueViolationOn = (err: unknown, field: string): boolean => {
+  if (!err || typeof err !== "object") return false;
+  const e = err as { code?: string; meta?: unknown; message?: string };
+  if (e.code !== "P2002") return false;
+  const where = `${JSON.stringify(e.meta ?? {})} ${e.message ?? ""}`;
+  return where.includes(field);
+};
+
+const ORDER_NUMBER_RETRIES = 5;
+
+/**
+ * Creates an order. `orderNumber` is computed as max+1 by the caller, so two
+ * tills ordering at the same moment can pick the same number; on that unique
+ * clash we take the next free number and retry instead of failing the order.
+ */
+export const createOrder = async (
+  data: CreateOrderData,
+): Promise<OrderWithRelations> => {
+  let attempt: CreateOrderData = data;
+  for (let i = 0; ; i++) {
+    try {
+      return await insertOrder(attempt);
+    } catch (err) {
+      if (i < ORDER_NUMBER_RETRIES && isUniqueViolationOn(err, "orderNumber")) {
+        const next = (await maxOrderNumber(data.restaurantId)) + 1;
+        attempt = { ...attempt, orderNumber: Math.max(next, attempt.orderNumber + 1) };
+        continue;
+      }
+      throw err;
+    }
+  }
+};
+
 export const findOrderById = (
   id: string,
 ): Promise<OrderWithRelations | null> =>
   prisma.order.findUnique({ where: { id }, include: ORDER_INCLUDE });
 
+/** Idempotency keys are scoped per restaurant, so one tenant can never read
+ *  back another tenant's order by reusing or guessing its key. */
 export const findOrderByIdempotencyKey = (
+  restaurantId: string,
   key: string,
 ): Promise<OrderWithRelations | null> =>
   prisma.order.findUnique({
-    where: { idempotencyKey: key },
+    where: { restaurantId_idempotencyKey: { restaurantId, idempotencyKey: key } },
     include: ORDER_INCLUDE,
   });
 

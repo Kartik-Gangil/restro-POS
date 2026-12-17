@@ -69,3 +69,32 @@ export const restoreForLines = (
   lines: readonly OrderedLine[],
   orderId: string,
 ): Promise<void> => applyConsumption(ctx, lines, orderId, 1);
+
+const STOCK_RETRIES = 2;
+
+/**
+ * Runs a stock movement for an order without failing the order itself, but
+ * never silently: it retries a transient failure once and, if it still
+ * fails, logs the order and error so the gap shows up in the server logs
+ * (previously these errors were swallowed with `.catch(() => undefined)`).
+ */
+export const runStockMovement = async (
+  label: "deplete" | "restore",
+  orderId: string,
+  run: () => Promise<void>,
+): Promise<boolean> => {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= STOCK_RETRIES; attempt++) {
+    try {
+      await run();
+      return true;
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  console.error(
+    `[stock] ${label} failed for order ${orderId}; on-hand stock is now out of sync`,
+    lastError,
+  );
+  return false;
+};

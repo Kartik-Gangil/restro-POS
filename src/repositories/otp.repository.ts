@@ -33,3 +33,7 @@ export const countRecentChallenges = (
   since: Date,
 ): Promise<number> =>
   prisma.otpChallenge.count({ where: { phone, createdAt: { gt: since } } });
+
+/** All OTP challenges created since `since`, across every phone. */
+export const countAllRecentChallenges = (since: Date): Promise<number> =>
+  prisma.otpChallenge.count({ where: { createdAt: { gt: since } } });

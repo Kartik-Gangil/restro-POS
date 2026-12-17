@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 
-import sharp from "sharp";
+/**
+ * Load sharp lazily: a top-level import pulls its native binary in when the
+ * module loads, so if it fails on the server every action in the importing
+ * file (e.g. "create category") crashes, not just image uploads.
+ */
+const loadSharp = async () => (await import("sharp")).default;
 
 import { deleteObject, publicUrl, putObject } from "@/lib/storage";
 import type { MenuItemImage } from "@/generated/prisma/client";
@@ -47,7 +52,7 @@ export const addItemImage = async (
     throw new Error(IMAGE_LIMIT_REACHED);
   }
 
-  const optimised = await sharp(file.buffer)
+  const optimised = await (await loadSharp())(file.buffer)
     .rotate()
     .resize({
       width: MAX_EDGE,

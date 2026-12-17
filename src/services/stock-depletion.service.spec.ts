@@ -5,7 +5,11 @@ vi.mock("@/services/recipe.service", () => ({ getRecipesMap: vi.fn() }));
 
 import { applyMovements } from "@/repositories/stock.repository";
 import { getRecipesMap } from "@/services/recipe.service";
-import { depleteForLines, restoreForLines } from "./stock-depletion.service";
+import {
+  depleteForLines,
+  restoreForLines,
+  runStockMovement,
+} from "./stock-depletion.service";
 
 const ctx = { restaurantId: "res_1", userId: "u1" };
 
@@ -56,5 +60,27 @@ describe("stock depletion", () => {
 
     const inputs = vi.mocked(applyMovements).mock.calls[0][0];
     expect(inputs[0].delta).toBeCloseTo(0.2);
+  });
+});
+
+describe("runStockMovement", () => {
+  it("retries once and succeeds", async () => {
+    const run = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error("blip"))
+      .mockResolvedValueOnce(undefined);
+    await expect(runStockMovement("deplete", "o1", run)).resolves.toBe(true);
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it("logs instead of throwing when it keeps failing", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const run = vi.fn<() => Promise<void>>().mockRejectedValue(new Error("db down"));
+    await expect(runStockMovement("restore", "o9", run)).resolves.toBe(false);
+    expect(spy).toHaveBeenCalledWith(
+      expect.stringContaining("order o9"),
+      expect.any(Error),
+    );
+    spy.mockRestore();
   });
 });
