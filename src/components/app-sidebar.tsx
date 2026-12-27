@@ -24,6 +24,7 @@ import {
   BoxesIcon,
   UsersIcon,
   BikeIcon,
+  TicketPercentIcon,
   Settings2Icon,
   CircleHelpIcon,
 } from "lucide-react"
@@ -37,6 +38,7 @@ const navMain = [
   { title: "Inventory", url: "/dashboard/inventory", icon: <BoxesIcon /> },
   { title: "Staff", url: "/dashboard/staff", icon: <UsersIcon /> },
   { title: "Delivery", url: "/dashboard/delivery-partners", icon: <BikeIcon /> },
+  { title: "Coupons", url: "/dashboard/coupons", icon: <TicketPercentIcon /> },
 ]
 
 const navSecondary = [
