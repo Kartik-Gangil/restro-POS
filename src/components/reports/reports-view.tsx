@@ -1,1 +1,423 @@
-InVzZSBjbGllbnQiOwoKaW1wb3J0IHsgdXNlU3RhdGUgfSBmcm9tICJyZWFjdCI7CmltcG9ydCB7IHVzZVJvdXRlciB9IGZyb20gIm5leHQvbmF2aWdhdGlvbiI7CmltcG9ydCB7IERvd25sb2FkSWNvbiB9IGZyb20gImx1Y2lkZS1yZWFjdCI7CgppbXBvcnQgeyBQYWdlSGVhZGVyIH0gZnJvbSAiQC9jb21wb25lbnRzL3NoYXJlZC9wYWdlLWhlYWRlciI7CmltcG9ydCB7IEJhZGdlIH0gZnJvbSAiQC9jb21wb25lbnRzL3VpL2JhZGdlIjsKaW1wb3J0IHsgQnV0dG9uIH0gZnJvbSAiQC9jb21wb25lbnRzL3VpL2J1dHRvbiI7CmltcG9ydCB7CiAgQ2FyZCwKICBDYXJkQ29udGVudCwKICBDYXJkRGVzY3JpcHRpb24sCiAgQ2FyZEhlYWRlciwKICBDYXJkVGl0bGUsCn0gZnJvbSAiQC9jb21wb25lbnRzL3VpL2NhcmQiOwppbXBvcnQgdHlwZSB7IFJlcG9ydHNTdW1tYXJ5RFRPIH0gZnJvbSAiQC9zZXJ2aWNlcy9yZXBvcnRzLnNlcnZpY2UiOwoKY29uc3QgaW5yID0gKG46IG51bWJlcik6IHN0cmluZyA9PgogIGDigrkke24udG9Mb2NhbGVTdHJpbmcoImVuLUlOIiwgewogICAgbWluaW11bUZyYWN0aW9uRGlnaXRzOiAyLAogICAgbWF4aW11bUZyYWN0aW9uRGlnaXRzOiAyLAogIH0pfWA7Cgpjb25zdCB0b2RheUlzdFN0ciA9ICgpOiBzdHJpbmcgPT4gewogIGNvbnN0IHNoaWZ0ZWQgPSBuZXcgRGF0ZShEYXRlLm5vdygpICsgMzMwICogNjAgKiAxMDAwKTsKICBjb25zdCB5ID0gc2hpZnRlZC5nZXRVVENGdWxsWWVhcigpOwogIGNvbnN0IG0gPSBTdHJpbmcoc2hpZnRlZC5nZXRVVENNb250aCgpICsgMSkucGFkU3RhcnQoMiwgIjAiKTsKICBjb25zdCBkID0gU3RyaW5nKHNoaWZ0ZWQuZ2V0VVRDRGF0ZSgpKS5wYWRTdGFydCgyLCAiMCIpOwogIHJldHVybiBgJHt5fS0ke219LSR7ZH1gOwp9OwoKY29uc3Qgc2hpZnRJc3REYXlzID0gKGRheXNBZ286IG51bWJlcik6IHN0cmluZyA9PiB7CiAgY29uc3Qgc2hpZnRlZCA9IG5ldyBEYXRlKERhdGUubm93KCkgKyAzMzAgKiA2MCAqIDEwMDAgLSBkYXlzQWdvICogODZfNDAwXzAwMCk7CiAgY29uc3QgeSA9IHNoaWZ0ZWQuZ2V0VVRDRnVsbFllYXIopOwogIGNvbnN0IG0gPSBTdHJpbmcoc2hpZnRlZC5nZXRVVENNb250aCgpICsgMSkucGFkU3RhcnQoMiwgIjAiKTsKICBjb25zdCBkID0gU3RyaW5nKHNoaWZ0ZWQuZ2V0VVRDRGF0ZSgpKS5wYWRTdGFydCgyLCAiMCIpOwogIHJldHVybiBgJHt5fS0ke219LSR7ZH1gOwp9OwoKY29uc3QgbW9udGhTdGFydElzdFN0ciA9ICgpOiBzdHJpbmcgPT4gewogIGNvbnN0IHNoaWZ0ZWQgPSBuZXcgRGF0ZShEYXRlLm5vdygpICsgMzMwICogNjAgKiAxMDAwKTsKICBjb25zdCB5ID0gc2hpZnRlZC5nZXRVVENGdWxsWWVhcigpOwogIGNvbnN0IG0gPSBTdHJpbmcoc2hpZnRlZC5nZXRVVENNb250aCgpICsgMSkucGFkU3RhcnQoMiwgIjAiKTsKICByZXR1cm4gYCR7eX0tJHttfS0wMWA7Cn07CgpleHBvcnQgZnVuY3Rpb24gUmVwb3J0c1ZpZXcoewogIHJlcG9ydCwKfTogewogIHJlYWRvbmx5IHJlcG9ydDogUmVwb3J0c1N1bW1hcnlEVE87Cn0pIHsKICBjb25zdCByb3V0ZXIgPSB1c2VSb3V0ZXIoKTsKICBjb25zdCBbZnJvbSwgc2V0RnJvbV0gPSB1c2VTdGF0ZShyZXBvcnQucmFuZ2UuZnJvbSk7CiAgY29uc3QgW3RvLCBzZXRUb10gPSB1c2VTdGF0ZShyZXBvcnQucmFuZ2UudG8pOwoKICBjb25zdCBhcHBseVJhbmdlID0gKG5leHRGcm9tOiBzdHJpbmcsIG5leHRUbzogc3RyaW5nKSA9PiB7CiAgICBzZXRGcm9tKG5leHRGcm9tKTsKICAgIHNldFRvKG5leHRUbyk7CiAgICByb3V0ZXIucHVzaChgL2Rhc2hib2FyZC9yZXBvcnRzP2Zyb209JHtuZXh0RnJvbX0mdG89JHtuZXh0VG99YCk7CiAgfTsKCiAgY29uc3QgZXhwb3J0VXJsID0gKHR5cGU6ICJzYWxlcyIgfCAiaXRlbXMiIHwgImdzdCIgfCAidm9pZHMiKTogc3RyaW5nID0+CiAgICBgL2FwaS9yZXBvcnRzL2V4cG9ydD9mcm9tPSR7cmVwb3J0LnJhbmdlLmZyb219JnRvPSR7cmVwb3J0LnJhbmdlLnRvfSZ0eXBlPSR7dHlwZX1gOwoKICBjb25zdCB7IHN1bW1hcnkgfSA9IHJlcG9ydDsKCiAgcmV0dXJuICgKICAgIDxkaXYgY2xhc3NOYW1lPSJmbGV4IGZsZXgtY29sIGdhcC02IHAtNCBsZzpwLTYiPgogICAgICA8UGFnZUhlYWRlcgogICAgICAgIHRpdGxlPSJSZXBvcnRzICYgRGF5LUVuZCBTdW1tYXJ5IgogICAgICAgIGRlc2NyaXB0aW9uPXtgSVNUIHJhbmdlOiAke3JlcG9ydC5yYW5nZS5mcm9tfSB0byAke3JlcG9ydC5yYW5nZS50b31gfQogICAgICAvPgoKICAgICAgPENhcmQ+CiAgICAgICAgPENhcmRDb250ZW50IGNsYXNzTmFtZT0iZmxleCBmbGV4LXdyYXAgaXRlbXMtZW5kIGp1c3RpZnktYmV0d2VlbiBnYXAtNCBwdC02Ij4KICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJmbGV4IGZsZXgtd3JhcCBpdGVtcy1lbmQgZ2FwLTMiPgogICAgICAgICAgICA8bGFiZWwgY2xhc3NOYW1lPSJmbGV4IGZsZXgtY29sIGdhcC0xIHRleHQteHMgZm9udC1tZWRpdW0gdGV4dC1tdXRlZC1mb3JlZ3JvdW5kIj4KICAgICAgICAgICAgICBGcm9tCiAgICAgICAgICAgICAgPGlucHV0CiAgICAgICAgICAgICAgICB0eXBlPSJkYXRlIgogICAgICAgICAgICAgICAgdmFsdWU9e2Zyb219CiAgICAgICAgICAgICAgICBvbkNoYW5nZT17KGUpID0+IHNldEZyb20oZS50YXJnZXQudmFsdWUpfQogICAgICAgICAgICAgICAgY2xhc3NOYW1lPSJib3JkZXItaW5wdXQgYmctYmFja2dyb3VuZCBoLTkgcm91bmRlZC1tZCBib3JkZXIgcHgtMyB0ZXh0LXNtIHRleHQtZm9yZWdyb3VuZCIKICAgICAgICAgICAgICAvPgogICAgICAgICAgICA8L2xhYmVsPgogICAgICAgICAgICA8bGFiZWwgY2xhc3NOYW1lPSJmbGV4IGZsZXgtY29sIGdhcC0xIHRleHQteHMgZm9udC1tZWRpdW0gdGV4dC1tdXRlZC1mb3JlZ3JvdW5kIj4KICAgICAgICAgICAgICBUbwogICAgICAgICAgICAgIDxpbnB1dAogICAgICAgICAgICAgICAgdHlwZT0iZGF0ZSIKICAgICAgICAgICAgICAgIHZhbHVlPXt0b30KICAgICAgICAgICAgICAgIG9uQ2hhbmdlPXsoZSkgPT4gc2V0VG8oZS50YXJnZXQudmFsdWUpfQogICAgICAgICAgICAgICAgY2xhc3NOYW1lPSJib3JkZXItaW5wdXQgYmctYmFja2dyb3VuZCBoLTkgcm91bmRlZC1tZCBib3JkZXIgcHgtMyB0ZXh0LXNtIHRleHQtZm9yZWdyb3VuZCIKICAgICAgICAgICAgICAvPgogICAgICAgICAgICA8L2xhYmVsPgogICAgICAgICAgICA8QnV0dG9uIHNpemU9InNtIiBvbkNsaWNrPXsoKSA9PiBhcHBseVJhbmdlKGZyb20sIHRvKX0+CiAgICAgICAgICAgICAgQXBwbHkKICAgICAgICAgICAgPC9CdXR0b24+CiAgICAgICAgICA8L2Rpdj4KCiAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0iZmxleCBmbGV4LXdyYXAgZ2FwLTIiPgogICAgICAgICAgICA8QnV0dG9uCiAgICAgICAgICAgICAgc2l6ZT0ic20iCiAgICAgICAgICAgICAgdmFyaWFudD0ib3V0bGluZSIKICAgICAgICAgICAgICBvbkNsaWNrPXsoKSA9PiBhcHBseVJhbmdlKHRvZGF5SXN0U3RyKCksIHRvZGF5SXN0U3RyKCkpfQogICAgICAgICAgICA+CiAgICAgICAgICAgICAgVG9kYXkKICAgICAgICAgICAgPC9CdXR0b24+CiAgICAgICAgICAgIDxCdXR0b24KICAgICAgICAgICAgICBzaXplPSJzbSIKICAgICAgICAgICAgICB2YXJpYW50PSJvdXRsaW5lIgogICAgICAgICAgICAgIG9uQ2xpY2s9eygpID0+IGFwcGx5UmFuZ2Uoc2hpZnRJc3REYXlzKDEpLCBzaGlmdElzdERheXMoMSkpfQogICAgICAgICAgICA+CiAgICAgICAgICAgICAgWWVzdGVyZGF5CiAgICAgICAgICAgIDwvQnV0dG9uPgogICAgICAgICAgICA8QnV0dG9uCiAgICAgICAgICAgICAgc2l6ZT0ic20iCiAgICAgICAgICAgICAgdmFyaWFudD0ib3V0bGluZSIKICAgICAgICAgICAgICBvbkNsaWNrPXsoKSA9PiBhcHBseVJhbmdlKHNoaWZ0SXN0RGF5cyg2KSwgdG9kYXlJc3RTdHIoKSl9CiAgICAgICAgICAgID4KICAgICAgICAgICAgICBMYXN0IDcgZGF5cwogICAgICAgICAgICA8L0J1dHRvbj4KICAgICAgICAgICAgPEJ1dHRvbgogICAgICAgICAgICAgIHNpemU9InNtIgogICAgICAgICAgICAgIHZhcmlhbnQ9Im91dGxpbmUiCiAgICAgICAgICAgICAgb25DbGljaz17KCkgPT4gYXBwbHlSYW5nZShtb250aFN0YXJ0SXN0U3RyKCksIHRvZGF5SXN0U3RyKCkpfQogICAgICAgICAgICA+CiAgICAgICAgICAgICAgVGhpcyBtb250aAogICAgICAgICAgICA8L0J1dHRvbj4KICAgICAgICAgIDwvZGl2PgogICAgICAgIDwvQ2FyZENvbnRlbnQ+CiAgICAgIDwvQ2FyZD4KCiAgICAgIDxkaXYgY2xhc3NOYW1lPSJmbGV4IGZsZXgtd3JhcCBnYXAtMiI+CiAgICAgICAgPGEgaHJlZj17ZXhwb3J0VXJsKCJzYWxlcyIpfT4KICAgICAgICAgIDxCdXR0b24gc2l6ZT0ic20iIHZhcmlhbnQ9InNlY29uZGFyeSI+CiAgICAgICAgICAgIDxEb3dubG9hZEljb24gY2xhc3NOYW1lPSJtci0xLjUgc2l6ZS00IiAvPgogICAgICAgICAgICBTYWxlcyBDU1YKICAgICAgICAgIDwvQnV0dG9uPgogICAgICAgIDwvYT4KICAgICAgICA8YSBocmVmPXtleHBvcnRVcmwoIml0ZW1zIil9PgogICAgICAgICAgPEJ1dHRvbiBzaXplPSJzbSIgdmFyaWFudD0ic2Vjb25kYXJ5Ij4KICAgICAgICAgICAgPERvd25sb2FkSWNvbiBjbGFzc05hbWU9Im1yLTEuNSBzaXplLTQiIC8+CiAgICAgICAgICAgIEl0ZW1zIENTVgogICAgICAgICAgPC9CdXR0b24+CiAgICAgICAgPC9hPgogICAgICAgIDxhIGhyZWY9e2V4cG9ydFVybCgiZ3N0Iil9PgogICAgICAgICAgPEJ1dHRvbiBzaXplPSJzbSIgdmFyaWFudD0ic2Vjb25kYXJ5Ij4KICAgICAgICAgICAgPERvd25sb2FkSWNvbiBjbGFzc05hbWU9Im1yLTEuNSBzaXplLTQiIC8+CiAgICAgICAgICAgIEdTVCBDU1YKICAgICAgICAgIDwvQnV0dG9uPgogICAgICAgIDwvYT4KICAgICAgICA8YSBocmVmPXtleHBvcnRVcmwoInZvaWRzIil9PgogICAgICAgICAgPEJ1dHRvbiBzaXplPSJzbSIgdmFyaWFudD0ic2Vjb25kYXJ5Ij4KICAgICAgICAgICAgPERvd25sb2FkSWNvbiBjbGFzc05hbWU9Im1yLTEuNSBzaXplLTQiIC8+CiAgICAgICAgICAgIFZvaWRzIENTVgogICAgICAgICAgPC9CdXR0b24+CiAgICAgICAgPC9hPgogICAgICA8L2Rpdj4KCiAgICAgIDxkaXYgY2xhc3NOYW1lPSJncmlkIGdyaWQtY29scy0xIGdhcC00IHNtOmdyaWQtY29scy0yIHhsOmdyaWQtY29scy00Ij4KICAgICAgICA8Q2FyZD4KICAgICAgICAgIDxDYXJkSGVhZGVyIGNsYXNzTmFtZT0icGItMiI+CiAgICAgICAgICAgIDxDYXJkRGVzY3JpcHRpb24+TmV0IFNhbGVzIChHcmFuZCBUb3RhbCk8L0NhcmREZXNjcmlwdGlvbj4KICAgICAgICAgICAgPENhcmRUaXRsZSBjbGFzc05hbWU9InRleHQtMnhsIj57aW5yKHN1bW1hcnkuZ3JhbmRUb3RhbCl9PC9DYXJkVGl0bGU+CiAgICAgICAgICA8L0NhcmRIZWFkZXI+CiAgICAgICAgICA8Q2FyZENvbnRlbnQgY2xhc3NOYW1lPSJ0ZXh0LXhzIHRleHQtbXV0ZWQtZm9yZWdyb3VuZCI+CiAgICAgICAgICAgIHtzdW1tYXJ5Lm9yZGVyc0NvdW50fSBzZXR0bGVkIG9yZGVycyDCtyBBT1Yge2lucihzdW1tYXJ5LmFvdil9CiAgICAgICAgICA8L0NhcmRDb250ZW50PgogICAgICAgIDwvQ2FyZD4KICAgICAgICA8Q2FyZD4KICAgICAgICAgIDxDYXJkSGVhZGVyIGNsYXNzTmFtZT0icGItMiI+CiAgICAgICAgICAgIDxDYXJkRGVzY3JpcHRpb24+VG90YWwgR1NUIENvbGxlY3RlZDwvQ2FyZERlc2NyaXB0aW9uPgogICAgICAgICAgICA8Q2FyZFRpdGxlIGNsYXNzTmFtZT0idGV4dC0yeGwiPntpbnIoc3VtbWFyeS50YXhUb3RhbCl9PC9DYXJkVGl0bGU+CiAgICAgICAgICA8L0NhcmRIZWFkZXI+CiAgICAgICAgICA8Q2FyZENvbnRlbnQgY2xhc3NOYW1lPSJ0ZXh0LXhzIHRleHQtbXV0ZWQtZm9yZWdyb3VuZCI+CiAgICAgICAgICAgIENHU1Qge2lucihzdW1tYXJ5LmNnc3QpfSDCtyBTR1NUIHtpbnIoc3VtbWFyeS5zZ3N0KX0KICAgICAgICAgIDwvQ2FyZENvbnRlbnQ+CiAgICAgICAgPC9DYXJkPgogICAgICAgIDxDYXJkPgogICAgICAgICAgPENhcmRIZWFkZXIgY2xhc3NOYW1lPSJwYi0yIj4KICAgICAgICAgICAgPENhcmREZXNjcmlwdGlvbj5EaXNjb3VudHMgJmFtcDsgQ29tcHM8L0NhcmREZXNjcmlwdGlvbj4KICAgICAgICAgICAgPENhcmRUaXRsZSBjbGFzc05hbWU9InRleHQtMnhsIj4KICAgICAgICAgICAgICB7aW5yKHN1bW1hcnkuZGlzY291bnRUb3RhbCArIHN1bW1hcnkuY29tcFRvdGFsKX0KICAgICAgICAgICAgPC9DYXJkVGl0bGU+CiAgICAgICAgICA8L0NhcmRIZWFkZXI+CiAgICAgICAgICA8Q2FyZENvbnRlbnQgY2xhc3NOYW1lPSJ0ZXh0LXhzIHRleHQtbXV0ZWQtZm9yZWdyb3VuZCI+CiAgICAgICAgICAgIERpc2NvdW50IHtpbnIoc3VtbWFyeS5kaXNjb3VudFRvdGFsKX0gwrcgQ29tcCB7aW5yKHN1bW1hcnkuY29tcFRvdGFsKX0KICAgICAgICAgIDwvQ2FyZENvbnRlbnQ+CiAgICAgICAgPC9DYXJkPgogICAgICAgIDxDYXJkPgogICAgICAgICAgPENhcmRIZWFkZXIgY2xhc3NOYW1lPSJwYi0yIj4KICAgICAgICAgICAgPENhcmREZXNjcmlwdGlvbj5Wb2lkZWQgT3JkZXJzPC9DYXJkRGVzY3JpcHRpb24+CiAgICAgICAgICAgIDxDYXJkVGl0bGUgY2xhc3NOYW1lPSJ0ZXh0LTJ4bCI+e3N1bW1hcnkudm9pZGVkQ291bnR9PC9DYXJkVGl0bGU+CiAgICAgICAgICA8L0NhcmRIZWFkZXI+CiAgICAgICAgICA8Q2FyZENvbnRlbnQgY2xhc3NOYW1lPSJ0ZXh0LXhzIHRleHQtbXV0ZWQtZm9yZWdyb3VuZCI+CiAgICAgICAgICAgIERlbGl2ZXJ5IGZlZXMge2lucihzdW1tYXJ5LmRlbGl2ZXJ5RmVlVG90YWwpfSDCtyBSb3VuZC1vZmZ7IiAifQogICAgICAgICAgICB7aW5yKHN1bW1hcnkucm91bmRPZmZUb3RhbCl9CiAgICAgICAgICA8L0NhcmRDb250ZW50PgogICAgICAgIDwvQ2FyZD4KICAgICAgPC9kaXY+CgogICAgICA8ZGl2IGNsYXNzTmFtZT0iZ3JpZCBncmlkLWNvbHMtMSBnYXAtNCBsZzpncmlkLWNvbHMtMiI+CiAgICAgICAgPENhcmQ+CiAgICAgICAgICA8Q2FyZEhlYWRlcj4KICAgICAgICAgICAgPENhcmRUaXRsZSBjbGFzc05hbWU9InRleHQtYmFzZSI+UGF5bWVudCBNaXg8L0NhcmRUaXRsZT4KICAgICAgICAgICAgPENhcmREZXNjcmlwdGlvbj5FeHBlY3RlZCBkcmF3ZXIgJmFtcDsgZGlnaXRhbCB0b3RhbHM8L0NhcmREZXNjcmlwdGlvbj4KICAgICAgICAgIDwvQ2FyZEhlYWRlcj4KICAgICAgICAgIDxDYXJkQ29udGVudD4KICAgICAgICAgICAgPGRpdiBjbGFzc05hbWU9Im92ZXJmbG93LXgtYXV0byI+CiAgICAgICAgICAgICAgPHRhYmxlIGNsYXNzTmFtZT0idy1mdWxsIHRleHQtc20iPgogICAgICAgICAgICAgICAgPHRoZWFkPgogICAgICAgICAgICAgICAgICA8dHIgY2xhc3NOYW1lPSJib3JkZXItYiB0ZXh0LWxlZnQgdGV4dC14cyB0ZXh0LW11dGVkLWZvcmVncm91bmQiPgogICAgICAgICAgICAgICAgICAgIDx0aCBjbGFzc05hbWU9InB5LTIiPk1vZGU8L3RoPgogICAgICAgICAgICAgICAgICAgIDx0aCBjbGFzc05hbWU9InB5LTIgdGV4dC1yaWdodCI+VHhuczwvdGg+CiAgICAgICAgICAgICAgICAgICAgPHRoIGNsYXNzTmFtZT0icHktMiB0ZXh0LXJpZ2h0Ij5BbW91bnQ8L3RoPgogICAgICAgICAgICAgICAgICA8L3RyPgogICAgICAgICAgICAgICAgPC90aGVhZD4KICAgICAgICAgICAgICAgIDx0Ym9keT4KICAgICAgICAgICAgICAgICAge3JlcG9ydC5wYXltZW50TWl4Lm1hcCgocm93KSA9PiAoCiAgICAgICAgICAgICAgICAgICAgPHRyIGtleT17cm93Lm1vZGV9IGNsYXNzTmFtZT0iYm9yZGVyLWIgbGFzdDpib3JkZXItMCI+CiAgICAgICAgICAgICAgICAgICAgICA8dGQgY2xhc3NOYW1lPSJweS0yIGZvbnQtbWVkaXVtIj57cm93Lm1vZGV9PC90ZD4KICAgICAgICAgICAgICAgICAgICAgIDx0ZCBjbGFzc05hbWU9InB5LTIgdGV4dC1yaWdodCI+e3Jvdy5jb3VudH08L3RkPgogICAgICAgICAgICAgICAgICAgICAgPHRkIGNsYXNzTmFtZT0icHktMiB0ZXh0LXJpZ2h0Ij57aW5yKHJvdy5hbW91bnQpfTwvdGQ+CiAgICAgICAgICAgICAgICAgICAgPC90cj4KICAgICAgICAgICAgICAgICAgKSl9CiAgICAgICAgICAgICAgICA8L3Rib2R5PgogICAgICAgICAgICAgIDwvdGFibGU+CiAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgPC9DYXJkQ29udGVudD4KICAgICAgICA8L0NhcmQ+CgogICAgICAgIDxDYXJkPgogICAgICAgICAgPENhcmRIZWFkZXI+CiAgICAgICAgICAgIDxDYXJkVGl0bGUgY2xhc3NOYW1lPSJ0ZXh0LWJhc2UiPk9yZGVyIFR5cGUgQnJlYWtkb3duPC9DYXJkVGl0bGU+CiAgICAgICAgICAgIDxDYXJkRGVzY3JpcHRpb24+RGluZS1pbiB2cyBUYWtlYXdheSB2cyBEZWxpdmVyeTwvQ2FyZERlc2NyaXB0aW9uPgogICAgICAgICAgPC9DYXJkSGVhZGVyPgogICAgICAgICAgPENhcmRDb250ZW50PgogICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0ib3ZlcmZsb3cteC1hdXRvIj4KICAgICAgICAgICAgICA8dGFibGUgY2xhc3NOYW1lPSJ3LWZ1bGwgdGV4dC1zbSI+CiAgICAgICAgICAgICAgICA8dGhlYWQ+CiAgICAgICAgICAgICAgICAgIDx0ciBjbGFzc05hbWU9ImJvcmRlci1iIHRleHQtbGVmdCB0ZXh0LXhzIHRleHQtbXV0ZWQtZm9yZWdyb3VuZCI+CiAgICAgICAgICAgICAgICAgICAgPHRoIGNsYXNzTmFtZT0icHktMiI+VHlwZTwvdGg+CiAgICAgICAgICAgICAgICAgICAgPHRoIGNsYXNzTmFtZT0icHktMiB0ZXh0LXJpZ2h0Ij5PcmRlcnM8L3RoPgogICAgICAgICAgICAgICAgICAgIDx0aCBjbGFzc05hbWU9InB5LTIgdGV4dC1yaWdodCI+U2FsZXM8L3RoPgogICAgICAgICAgICAgICAgICA8L3RyPgogICAgICAgICAgICAgICAgPC90aGVhZD4KICAgICAgICAgICAgICAgIDx0Ym9keT4KICAgICAgICAgICAgICAgICAge3JlcG9ydC5vcmRlclR5cGVCcmVha2Rvd24ubWFwKChyb3cpID0+ICgKICAgICAgICAgICAgICAgICAgICA8dHIga2V5PXtyb3cudHlwZX0gY2xhc3NOYW1lPSJib3JkZXItYiBsYXN0OmJvcmRlci0wIj4KICAgICAgICAgICAgICAgICAgICAgIDx0ZCBjbGFzc05hbWU9InB5LTIgZm9udC1tZWRpdW0iPntyb3cudHlwZX08L3RkPgogICAgICAgICAgICAgICAgICAgICAgPHRkIGNsYXNzTmFtZT0icHktMiB0ZXh0LXJpZ2h0Ij57cm93Lm9yZGVyc308L3RkPgogICAgICAgICAgICAgICAgICAgICAgPHRkIGNsYXNzTmFtZT0icHktMiB0ZXh0LXJpZ2h0Ij57aW5yKHJvdy5zYWxlcyl9PC90ZD4KICAgICAgICAgICAgICAgICAgICA8L3RyPgogICAgICAgICAgICAgICAgICApKX0KICAgICAgICAgICAgICAgIDwvdGJvZHk+CiAgICAgICAgICAgICAgPC90YWJsZT4KICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICA8L0NhcmRDb250ZW50PgogICAgICAgIDwvQ2FyZD4KICAgICAgPC9kaXY+CgogICAgICA8Q2FyZD4KICAgICAgICA8Q2FyZEhlYWRlcj4KICAgICAgICAgIDxDYXJkVGl0bGUgY2xhc3NOYW1lPSJ0ZXh0LWJhc2UiPkdTVCBTbGFiIEJyZWFrZG93bjwvQ2FyZFRpdGxlPgogICAgICAgICAgPENhcmREZXNjcmlwdGlvbj5DQS1yZWFkeSB0YXggc3VtbWFyeSAoQ0dTVC9TR1NUIHNwbGl0KTwvQ2FyZERlc2NyaXB0aW9uPgogICAgICAgIDwvQ2FyZEhlYWRlcj4KICAgICAgICA8Q2FyZENvbnRlbnQ+CiAgICAgICAgICB7cmVwb3J0LmdzdEJyZWFrZG93bi5sZW5ndGggPT09IDAgPyAoCiAgICAgICAgICAgIDxwIGNsYXNzTmFtZT0idGV4dC1zbSB0ZXh0LW11dGVkLWZvcmVncm91bmQiPgogICAgICAgICAgICAgIE5vIHNldHRsZWQgaXRlbXMgaW4gdGhpcyBkYXRlIHJhbmdlLgogICAgICAgICAgICA8L3A+CiAgICAgICAgICApIDogKAogICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0ib3ZlcmZsb3cteC1hdXRvIj4KICAgICAgICAgICAgICA8dGFibGUgY2xhc3NOYW1lPSJ3LWZ1bGwgdGV4dC1zbSI+CiAgICAgICAgICAgICAgICA8dGhlYWQ+CiAgICAgICAgICAgICAgICAgIDx0ciBjbGFzc05hbWU9ImJvcmRlci1iIHRleHQtbGVmdCB0ZXh0LXhzIHRleHQtbXV0ZWQtZm9yZWdyb3VuZCI+CiAgICAgICAgICAgICAgICAgICAgPHRoIGNsYXNzTmFtZT0icHktMiI+S2luZDwvdGg+CiAgICAgICAgICAgICAgICAgICAgPHRoIGNsYXNzTmFtZT0icHktMiB0ZXh0LXJpZ2h0Ij5SYXRlPC90aD4KICAgICAgICAgICAgICAgICAgICA8dGggY2xhc3NOYW1lPSJweS0yIHRleHQtcmlnaHQiPlRheGFibGU8L3RoPgogICAgICAgICAgICAgICAgICAgIDx0aCBjbGFzc05hbWU9InB5LTIgdGV4dC1yaWdodCI+Q0dTVDwvdGg+CiAgICAgICAgICAgICAgICAgICAgPHRoIGNsYXNzTmFtZT0icHktMiB0ZXh0LXJpZ2h0Ij5TR1NUPC90aD4KICAgICAgICAgICAgICAgICAgICA8dGggY2xhc3NOYW1lPSJweS0yIHRleHQtcmlnaHQiPlRvdGFsIFRheDwvdGg+CiAgICAgICAgICAgICAgICAgIDwvdHI+CiAgICAgICAgICAgICAgICA8L3RoZWFkPgogICAgICAgICAgICAgICAgPHRib2R5PgogICAgICAgICAgICAgICAgICB7cmVwb3J0LmdzdEJyZWFrZG93bi5tYXAoKHJvdykgPT4gKAogICAgICAgICAgICAgICAgICAgIDx0cgogICAgICAgICAgICAgICAgICAgICAga2V5PXtgJHtyb3cudGF4S2luZH06JHtyb3cudGF4UmF0ZX1gfQogICAgICAgICAgICAgICAgICAgICAgY2xhc3NOYW1lPSJib3JkZXItYiBsYXN0OmJvcmRlci0wIgogICAgICAgICAgICAgICAgICAgID4KICAgICAgICAgICAgICAgICAgICAgIDx0ZCBjbGFzc05hbWU9InB5LTIgZm9udC1tZWRpdW0iPntyb3cudGF4S2luZH08L3RkPgogICAgICAgICAgICAgICAgICAgICAgPHRkIGNsYXNzTmFtZT0icHktMiB0ZXh0LXJpZ2h0Ij57cm93LnRheFJhdGV9JTwvdGQ+CiAgICAgICAgICAgICAgICAgICAgICA8dGQgY2xhc3NOYW1lPSJweS0yIHRleHQtcmlnaHQiPgogICAgICAgICAgICAgICAgICAgICAgICB7aW5yKHJvdy50YXhhYmxlQW1vdW50KX0KICAgICAgICAgICAgICAgICAgICAgIDwvdGQ+CiAgICAgICAgICAgICAgICAgICAgICA8dGQgY2xhc3NOYW1lPSJweS0yIHRleHQtcmlnaHQiPntpbnIocm93LmNnc3QpfTwvdGQ+CiAgICAgICAgICAgICAgICAgICAgICA8dGQgY2xhc3NOYW1lPSJweS0yIHRleHQtcmlnaHQiPntpbnIocm93LnNnc3QpfTwvdGQ+CiAgICAgICAgICAgICAgICAgICAgICA8dGQgY2xhc3NOYW1lPSJweS0yIHRleHQtcmlnaHQiPntpbnIocm93LnRheEFtb3VudCl9PC90ZD4KICAgICAgICAgICAgICAgICAgICA8L3RyPgogICAgICAgICAgICAgICAgICApKX0KICAgICAgICAgICAgICAgIDwvdGJvZHk+CiAgICAgICAgICAgICAgPC90YWJsZT4KICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICApfQogICAgICAgIDwvQ2FyZENvbnRlbnQ+CiAgICAgIDwvQ2FyZD4KCiAgICAgIDxkaXYgY2xhc3NOYW1lPSJncmlkIGdyaWQtY29scy0xIGdhcC00IGxnOmdyaWQtY29scy0yIj4KICAgICAgICA8Q2FyZD4KICAgICAgICAgIDxDYXJkSGVhZGVyPgogICAgICAgICAgICA8Q2FyZFRpdGxlIGNsYXNzTmFtZT0idGV4dC1iYXNlIj5Ub3AgU2VsbGluZyBJdGVtczwvQ2FyZFRpdGxlPgogICAgICAgICAgICA8Q2FyZERlc2NyaXB0aW9uPlNvcnRlZCBieSByZXZlbnVlICh0b3AgNTApPC9DYXJkRGVzY3JpcHRpb24+CiAgICAgICAgICA8L0NhcmRIZWFkZXI+CiAgICAgICAgICA8Q2FyZENvbnRlbnQ+CiAgICAgICAgICAgIHtyZXBvcnQudG9wSXRlbXMubGVuZ3RoID09PSAwID8gKAogICAgICAgICAgICAgIDxwIGNsYXNzTmFtZT0idGV4dC1zbSB0ZXh0LW11dGVkLWZvcmVncm91bmQiPk5vIGl0ZW1zIHNvbGQuPC9wPgogICAgICAgICAgICApIDogKAogICAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJvdmVyZmxvdy14LWF1dG8iPgogICAgICAgICAgICAgICAgPHRhYmxlIGNsYXNzTmFtZT0idy1mdWxsIHRleHQtc20iPgogICAgICAgICAgICAgICAgICA8dGhlYWQ+CiAgICAgICAgICAgICAgICAgICAgPHRyIGNsYXNzTmFtZT0iYm9yZGVyLWIgdGV4dC1sZWZ0IHRleHQteHMgdGV4dC1tdXRlZC1mb3JlZ3JvdW5kIj4KICAgICAgICAgICAgICAgICAgICAgIDx0aCBjbGFzc05hbWU9InB5LTIiPkl0ZW08L3RoPgogICAgICAgICAgICAgICAgICAgICAgPHRoIGNsYXNzTmFtZT0icHktMiB0ZXh0LXJpZ2h0Ij5RdHk8L3RoPgogICAgICAgICAgICAgICAgICAgICAgPHRoIGNsYXNzTmFtZT0icHktMiB0ZXh0LXJpZ2h0Ij5SZXZlbnVlPC90aD4KICAgICAgICAgICAgICAgICAgICA8L3RyPgogICAgICAgICAgICAgICAgICA8L3RoZWFkPgogICAgICAgICAgICAgICAgICA8dGJvZHk+CiAgICAgICAgICAgICAgICAgICAge3JlcG9ydC50b3BJdGVtcy5tYXAoKHJvdykgPT4gKAogICAgICAgICAgICAgICAgICAgICAgPHRyIGtleT17cm93Lm5hbWV9IGNsYXNzTmFtZT0iYm9yZGVyLWIgbGFzdDpib3JkZXItMCI+CiAgICAgICAgICAgICAgICAgICAgICAgIDx0ZCBjbGFzc05hbWU9InB5LTIgZm9udC1tZWRpdW0iPntyb3cubmFtZX08L3RkPgogICAgICAgICAgICAgICAgICAgICAgICA8dGQgY2xhc3NOYW1lPSJweS0yIHRleHQtcmlnaHQiPntyb3cucXVhbnRpdHl9PC90ZD4KICAgICAgICAgICAgICAgICAgICAgICAgPHRkIGNsYXNzTmFtZT0icHktMiB0ZXh0LXJpZ2h0Ij57aW5yKHJvdy5yZXZlbnVlKX08L3RkPgogICAgICAgICAgICAgICAgICAgICAgPC90cj4KICAgICAgICAgICAgICAgICAgICApKX0KICAgICAgICAgICAgICAgICAgPC90Ym9keT4KICAgICAgICAgICAgICAgIDwvdGFibGU+CiAgICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgICl9CiAgICAgICAgICA8L0NhcmRDb250ZW50PgogICAgICAgIDwvQ2FyZD4KCiAgICAgICAgPENhcmQ+CiAgICAgICAgICA8Q2FyZEhlYWRlcj4KICAgICAgICAgICAgPENhcmRUaXRsZSBjbGFzc05hbWU9InRleHQtYmFzZSI+RGFpbHkgU2FsZXMgU3VtbWFyeTwvQ2FyZFRpdGxlPgogICAgICAgICAgICA8Q2FyZERlc2NyaXB0aW9uPkRheS1ieS1kYXkgdG90YWxzIChJU1QpPC9DYXJkRGVzY3JpcHRpb24+CiAgICAgICAgICA8L0NhcmRIZWFkZXI+CiAgICAgICAgICA8Q2FyZENvbnRlbnQ+CiAgICAgICAgICAgIHtyZXBvcnQuZGFpbHlCcmVha2Rvd24ubGVuZ3RoID09PSAwID8gKAogICAgICAgICAgICAgIDxwIGNsYXNzTmFtZT0idGV4dC1zbSB0ZXh0LW11dGVkLWZvcmVncm91bmQiPgogICAgICAgICAgICAgICAgTm8gc2V0dGxlZCBvcmRlcnMgaW4gdGhpcyByYW5nZS4KICAgICAgICAgICAgICA8L3A+CiAgICAgICAgICAgICkgOiAoCiAgICAgICAgICAgICAgPGRpdiBjbGFzc05hbWU9Im92ZXJmbG93LXgtYXV0byI+CiAgICAgICAgICAgICAgICA8dGFibGUgY2xhc3NOYW1lPSJ3LWZ1bGwgdGV4dC1zbSI+CiAgICAgICAgICAgICAgICAgIDx0aGVhZD4KICAgICAgICAgICAgICAgICAgICA8dHIgY2xhc3NOYW1lPSJib3JkZXItYiB0ZXh0LWxlZnQgdGV4dC14cyB0ZXh0LW11dGVkLWZvcmVncm91bmQiPgogICAgICAgICAgICAgICAgICAgICAgPHRoIGNsYXNzTmFtZT0icHktMiI+RGF0ZTwvdGg+CiAgICAgICAgICAgICAgICAgICAgICA8dGggY2xhc3NOYW1lPSJweS0yIHRleHQtcmlnaHQiPk9yZGVyczwvdGg+CiAgICAgICAgICAgICAgICAgICAgICA8dGggY2xhc3NOYW1lPSJweS0yIHRleHQtcmlnaHQiPlRheDwvdGg+CiAgICAgICAgICAgICAgICAgICAgICA8dGggY2xhc3NOYW1lPSJweS0yIHRleHQtcmlnaHQiPk5ldCBTYWxlczwvdGg+CiAgICAgICAgICAgICAgICAgICAgPC90cj4KICAgICAgICAgICAgICAgICAgPC90aGVhZD4KICAgICAgICAgICAgICAgICAgPHRib2R5PgogICAgICAgICAgICAgICAgICAgIHtyZXBvcnQuZGFpbHlCcmVha2Rvd24ubWFwKChyb3cpID0+ICgKICAgICAgICAgICAgICAgICAgICAgIDx0ciBrZXk9e3Jvdy5kYXRlfSBjbGFzc05hbWU9ImJvcmRlci1iIGxhc3Q6Ym9yZGVyLTAiPgogICAgICAgICAgICAgICAgICAgICAgICA8dGQgY2xhc3NOYW1lPSJweS0yIGZvbnQtbWVkaXVtIj57cm93LmRhdGV9PC90ZD4KICAgICAgICAgICAgICAgICAgICAgICAgPHRkIGNsYXNzTmFtZT0icHktMiB0ZXh0LXJpZ2h0Ij57cm93Lm9yZGVyc308L3RkPgogICAgICAgICAgICAgICAgICAgICAgICA8dGQgY2xhc3NOYW1lPSJweS0yIHRleHQtcmlnaHQiPntpbnIocm93LnRheCl9PC90ZD4KICAgICAgICAgICAgICAgICAgICAgICAgPHRkIGNsYXNzTmFtZT0icHktMiB0ZXh0LXJpZ2h0Ij57aW5yKHJvdy5zYWxlcyl9PC90ZD4KICAgICAgICAgICAgICAgICAgICAgIDwvdHI+CiAgICAgICAgICAgICAgICAgICAgKSl9CiAgICAgICAgICAgICAgICAgIDwvdGJvZHk+CiAgICAgICAgICAgICAgICA8L3RhYmxlPgogICAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgICApfQogICAgICAgICAgPC9DYXJkQ29udGVudD4KICAgICAgICA8L0NhcmQ+CiAgICAgIDwvZGl2PgoKICAgICAgPENhcmQ+CiAgICAgICAgPENhcmRIZWFkZXI+CiAgICAgICAgICA8Q2FyZFRpdGxlIGNsYXNzTmFtZT0idGV4dC1iYXNlIj5Wb2lkZWQgT3JkZXJzIEF1ZGl0PC9DYXJkVGl0bGU+CiAgICAgICAgICA8Q2FyZERlc2NyaXB0aW9uPkNhbmNlbGxlZCBiaWxscyBpbiB0aGlzIGRhdGUgcmFuZ2U8L0NhcmREZXNjcmlwdGlvbj4KICAgICAgICA8L0NhcmRIZWFkZXI+CiAgICAgICAgPENhcmRDb250ZW50PgogICAgICAgICAge3JlcG9ydC52b2lkZWRPcmRlcnMubGVuZ3RoID09PSAwID8gKAogICAgICAgICAgICA8cCBjbGFzc05hbWU9InRleHQtc20gdGV4dC1tdXRlZC1mb3JlZ3JvdW5kIj4KICAgICAgICAgICAgICBObyB2b2lkZWQgb3JkZXJzIGluIHRoaXMgcmFuZ2UuCiAgICAgICAgICAgIDwvcD4KICAgICAgICAgICkgOiAoCiAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJvdmVyZmxvdy14LWF1dG8iPgogICAgICAgICAgICAgIDx0YWJsZSBjbGFzc05hbWU9InctZnVsbCB0ZXh0LXNtIj4KICAgICAgICAgICAgICAgIDx0aGVhZD4KICAgICAgICAgICAgICAgICAgPHRyIGNsYXNzTmFtZT0iYm9yZGVyLWIgdGV4dC1sZWZ0IHRleHQteHMgdGV4dC1tdXRlZC1mb3JlZ3JvdW5kIj4KICAgICAgICAgICAgICAgICAgICA8dGggY2xhc3NOYW1lPSJweS0yIj5PcmRlcjwvdGg+CiAgICAgICAgICAgICAgICAgICAgPHRoIGNsYXNzTmFtZT0icHktMiI+VHlwZTwvdGg+CiAgICAgICAgICAgICAgICAgICAgPHRoIGNsYXNzTmFtZT0icHktMiB0ZXh0LXJpZ2h0Ij5JdGVtczwvdGg+CiAgICAgICAgICAgICAgICAgICAgPHRoIGNsYXNzTmFtZT0icHktMiI+UmVhc29uPC90aD4KICAgICAgICAgICAgICAgICAgPC90cj4KICAgICAgICAgICAgICAgIDwvdGhlYWQ+CiAgICAgICAgICAgICAgICA8dGJvZHk+CiAgICAgICAgICAgICAgICAgIHtyZXBvcnQudm9pZGVkT3JkZXJzLm1hcCgocm93KSA9PiAoCiAgICAgICAgICAgICAgICAgICAgPHRyIGtleT17cm93Lm9yZGVyTnVtYmVyfSBjbGFzc05hbWU9ImJvcmRlci1iIGxhc3Q6Ym9yZGVyLTAiPgogICAgICAgICAgICAgICAgICAgICAgPHRkIGNsYXNzTmFtZT0icHktMiBmb250LW1lZGl1bSI+I3tyb3cub3JkZXJOdW1iZXJ9PC90ZD4KICAgICAgICAgICAgICAgICAgICAgIDx0ZCBjbGFzc05hbWU9InB5LTIiPgogICAgICAgICAgICAgICAgICAgICAgICA8QmFkZ2UgdmFyaWFudD0ic2Vjb25kYXJ5Ij57cm93Lm9yZGVyVHlwZX08L0JhZGdlPgogICAgICAgICAgICAgICAgICAgICAgPC90ZD4KICAgICAgICAgICAgICAgICAgICAgIDx0ZCBjbGFzc05hbWU9InB5LTIgdGV4dC1yaWdodCI+e3Jvdy5pdGVtQ291bnR9PC90ZD4KICAgICAgICAgICAgICAgICAgICAgIDx0ZCBjbGFzc05hbWU9InB5LTIgdGV4dC1tdXRlZC1mb3JlZ3JvdW5kIj4KICAgICAgICAgICAgICAgICAgICAgICAge3Jvdy52b2lkUmVhc29uID8/ICLigJQifQogICAgICAgICAgICAgICAgICAgICAgPC90ZD4KICAgICAgICAgICAgICAgICAgICA8L3RyPgogICAgICAgICAgICAgICAgICApKX0KICAgICAgICAgICAgICAgIDwvdGJvZHk+CiAgICAgICAgICAgICAgPC90YWJsZT4KICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICApfQogICAgICAgIDwvQ2FyZENvbnRlbnQ+CiAgICAgIDwvQ2FyZD4KICAgIDwvZGl2PgogICk7Cn0K
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { DownloadIcon } from "lucide-react";
+
+import { PageHeader } from "@/components/shared/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import type { ReportsSummaryDTO } from "@/services/reports.service";
+
+const inr = (n: number): string =>
+  `₹${n.toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+
+const todayIstStr = (): string => {
+  const shifted = new Date(Date.now() + 330 * 60 * 1000);
+  const y = shifted.getUTCFullYear();
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(shifted.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+};
+
+const shiftIstDays = (daysAgo: number): string => {
+  const shifted = new Date(Date.now() + 330 * 60 * 1000 - daysAgo * 86_400_000);
+  const y = shifted.getUTCFullYear();
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(shifted.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+};
+
+const monthStartIstStr = (): string => {
+  const shifted = new Date(Date.now() + 330 * 60 * 1000);
+  const y = shifted.getUTCFullYear();
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+  return `${y}-${m}-01`;
+};
+
+export function ReportsView({
+  report,
+}: {
+  readonly report: ReportsSummaryDTO;
+}) {
+  const router = useRouter();
+  const [from, setFrom] = useState(report.range.from);
+  const [to, setTo] = useState(report.range.to);
+
+  const applyRange = (nextFrom: string, nextTo: string) => {
+    setFrom(nextFrom);
+    setTo(nextTo);
+    router.push(`/dashboard/reports?from=${nextFrom}&to=${nextTo}`);
+  };
+
+  const exportUrl = (type: "sales" | "items" | "gst" | "voids"): string =>
+    `/api/reports/export?from=${report.range.from}&to=${report.range.to}&type=${type}`;
+
+  const { summary } = report;
+
+  return (
+    <div className="flex flex-col gap-6 p-4 lg:p-6">
+      <PageHeader
+        title="Reports & Day-End Summary"
+        description={`IST range: ${report.range.from} to ${report.range.to}`}
+      />
+
+      <Card>
+        <CardContent className="flex flex-wrap items-end justify-between gap-4 pt-6">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+              From
+              <input
+                type="date"
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+                className="border-input bg-background h-9 rounded-md border px-3 text-sm text-foreground"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+              To
+              <input
+                type="date"
+                value={to}
+                onChange={(e) => setTo(e.target.value)}
+                className="border-input bg-background h-9 rounded-md border px-3 text-sm text-foreground"
+              />
+            </label>
+            <Button size="sm" onClick={() => applyRange(from, to)}>
+              Apply
+            </Button>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => applyRange(todayIstStr(), todayIstStr())}
+            >
+              Today
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => applyRange(shiftIstDays(1), shiftIstDays(1))}
+            >
+              Yesterday
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => applyRange(shiftIstDays(6), todayIstStr())}
+            >
+              Last 7 days
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => applyRange(monthStartIstStr(), todayIstStr())}
+            >
+              This month
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="flex flex-wrap gap-2">
+        <a href={exportUrl("sales")}>
+          <Button size="sm" variant="secondary">
+            <DownloadIcon className="mr-1.5 size-4" />
+            Sales CSV
+          </Button>
+        </a>
+        <a href={exportUrl("items")}>
+          <Button size="sm" variant="secondary">
+            <DownloadIcon className="mr-1.5 size-4" />
+            Items CSV
+          </Button>
+        </a>
+        <a href={exportUrl("gst")}>
+          <Button size="sm" variant="secondary">
+            <DownloadIcon className="mr-1.5 size-4" />
+            GST CSV
+          </Button>
+        </a>
+        <a href={exportUrl("voids")}>
+          <Button size="sm" variant="secondary">
+            <DownloadIcon className="mr-1.5 size-4" />
+            Voids CSV
+          </Button>
+        </a>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Net Sales (Grand Total)</CardDescription>
+            <CardTitle className="text-2xl">{inr(summary.grandTotal)}</CardTitle>
+          </CardHeader>
+          <CardContent className="text-xs text-muted-foreground">
+            {summary.ordersCount} settled orders · AOV {inr(summary.aov)}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Total GST Collected</CardDescription>
+            <CardTitle className="text-2xl">{inr(summary.taxTotal)}</CardTitle>
+          </CardHeader>
+          <CardContent className="text-xs text-muted-foreground">
+            CGST {inr(summary.cgst)} · SGST {inr(summary.sgst)}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Discounts &amp; Comps</CardDescription>
+            <CardTitle className="text-2xl">
+              {inr(summary.discountTotal + summary.compTotal)}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-xs text-muted-foreground">
+            Discount {inr(summary.discountTotal)} · Comp {inr(summary.compTotal)}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Voided Orders</CardDescription>
+            <CardTitle className="text-2xl">{summary.voidedCount}</CardTitle>
+          </CardHeader>
+          <CardContent className="text-xs text-muted-foreground">
+            Delivery fees {inr(summary.deliveryFeeTotal)} · Round-off{" "}
+            {inr(summary.roundOffTotal)}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Payment Mix</CardTitle>
+            <CardDescription>Expected drawer &amp; digital totals</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs text-muted-foreground">
+                    <th className="py-2">Mode</th>
+                    <th className="py-2 text-right">Txns</th>
+                    <th className="py-2 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.paymentMix.map((row) => (
+                    <tr key={row.mode} className="border-b last:border-0">
+                      <td className="py-2 font-medium">{row.mode}</td>
+                      <td className="py-2 text-right">{row.count}</td>
+                      <td className="py-2 text-right">{inr(row.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Order Type Breakdown</CardTitle>
+            <CardDescription>Dine-in vs Takeaway vs Delivery</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs text-muted-foreground">
+                    <th className="py-2">Type</th>
+                    <th className="py-2 text-right">Orders</th>
+                    <th className="py-2 text-right">Sales</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.orderTypeBreakdown.map((row) => (
+                    <tr key={row.type} className="border-b last:border-0">
+                      <td className="py-2 font-medium">{row.type}</td>
+                      <td className="py-2 text-right">{row.orders}</td>
+                      <td className="py-2 text-right">{inr(row.sales)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">GST Slab Breakdown</CardTitle>
+          <CardDescription>CA-ready tax summary (CGST/SGST split)</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {report.gstBreakdown.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No settled items in this date range.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs text-muted-foreground">
+                    <th className="py-2">Kind</th>
+                    <th className="py-2 text-right">Rate</th>
+                    <th className="py-2 text-right">Taxable</th>
+                    <th className="py-2 text-right">CGST</th>
+                    <th className="py-2 text-right">SGST</th>
+                    <th className="py-2 text-right">Total Tax</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.gstBreakdown.map((row) => (
+                    <tr
+                      key={`${row.taxKind}:${row.taxRate}`}
+                      className="border-b last:border-0"
+                    >
+                      <td className="py-2 font-medium">{row.taxKind}</td>
+                      <td className="py-2 text-right">{row.taxRate}%</td>
+                      <td className="py-2 text-right">
+                        {inr(row.taxableAmount)}
+                      </td>
+                      <td className="py-2 text-right">{inr(row.cgst)}</td>
+                      <td className="py-2 text-right">{inr(row.sgst)}</td>
+                      <td className="py-2 text-right">{inr(row.taxAmount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Top Selling Items</CardTitle>
+            <CardDescription>Sorted by revenue (top 50)</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {report.topItems.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No items sold.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b text-left text-xs text-muted-foreground">
+                      <th className="py-2">Item</th>
+                      <th className="py-2 text-right">Qty</th>
+                      <th className="py-2 text-right">Revenue</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {report.topItems.map((row) => (
+                      <tr key={row.name} className="border-b last:border-0">
+                        <td className="py-2 font-medium">{row.name}</td>
+                        <td className="py-2 text-right">{row.quantity}</td>
+                        <td className="py-2 text-right">{inr(row.revenue)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Daily Sales Summary</CardTitle>
+            <CardDescription>Day-by-day totals (IST)</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {report.dailyBreakdown.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No settled orders in this range.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b text-left text-xs text-muted-foreground">
+                      <th className="py-2">Date</th>
+                      <th className="py-2 text-right">Orders</th>
+                      <th className="py-2 text-right">Tax</th>
+                      <th className="py-2 text-right">Net Sales</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {report.dailyBreakdown.map((row) => (
+                      <tr key={row.date} className="border-b last:border-0">
+                        <td className="py-2 font-medium">{row.date}</td>
+                        <td className="py-2 text-right">{row.orders}</td>
+                        <td className="py-2 text-right">{inr(row.tax)}</td>
+                        <td className="py-2 text-right">{inr(row.sales)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Voided Orders Audit</CardTitle>
+          <CardDescription>Cancelled bills in this date range</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {report.voidedOrders.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No voided orders in this range.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs text-muted-foreground">
+                    <th className="py-2">Order</th>
+                    <th className="py-2">Type</th>
+                    <th className="py-2 text-right">Items</th>
+                    <th className="py-2">Reason</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.voidedOrders.map((row) => (
+                    <tr key={row.orderNumber} className="border-b last:border-0">
+                      <td className="py-2 font-medium">#{row.orderNumber}</td>
+                      <td className="py-2">
+                        <Badge variant="secondary">{row.orderType}</Badge>
+                      </td>
+                      <td className="py-2 text-right">{row.itemCount}</td>
+                      <td className="py-2 text-muted-foreground">
+                        {row.voidReason ?? "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
