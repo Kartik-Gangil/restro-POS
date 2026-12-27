@@ -383,3 +383,60 @@ export const aggregateSettledBetween = async (
   });
   return { sum: Number(result._sum.grandTotal ?? 0), count: result._count };
 };
+
+/** Move an open order to another dining table (sets orderType to DINE_IN). */
+export const moveOrderToTable = (
+  orderId: string,
+  tableId: string,
+  tableLabel: string,
+): Promise<OrderWithRelations> =>
+  prisma.order.update({
+    where: { id: orderId },
+    data: {
+      orderType: "DINE_IN",
+      tableId,
+      tableLabel,
+    },
+    include: ORDER_INCLUDE,
+  });
+
+/**
+ * Atomically merge all non-void items from a source open order into a target
+ * open order, then mark the source order VOID with a clear merge note.
+ */
+export const mergeOrdersIntoTarget = (
+  sourceOrderId: string,
+  targetOrderId: string,
+  targetOrderNumber: number,
+  voidedById: string | null,
+): Promise<OrderWithRelations> =>
+  prisma.$transaction(async (tx) => {
+    const existingCount = await tx.orderItem.count({
+      where: { orderId: targetOrderId },
+    });
+    const sourceItems = await tx.orderItem.findMany({
+      where: { orderId: sourceOrderId, state: { not: "VOID" } },
+      orderBy: { sortOrder: "asc" },
+    });
+    for (let i = 0; i < sourceItems.length; i += 1) {
+      await tx.orderItem.update({
+        where: { id: sourceItems[i].id },
+        data: {
+          orderId: targetOrderId,
+          sortOrder: existingCount + i,
+        },
+      });
+    }
+    await tx.order.update({
+      where: { id: sourceOrderId },
+      data: {
+        status: "VOID",
+        voidedById,
+        voidReason: `Merged into order #${targetOrderNumber}`,
+      },
+    });
+    return tx.order.findUniqueOrThrow({
+      where: { id: targetOrderId },
+      include: ORDER_INCLUDE,
+    });
+  });
