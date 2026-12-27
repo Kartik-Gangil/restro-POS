@@ -22,6 +22,7 @@ import {
   BookOpenIcon,
   ArmchairIcon,
   BoxesIcon,
+  TruckIcon,
   UsersIcon,
   BikeIcon,
   Settings2Icon,
@@ -35,6 +36,7 @@ const navMain = [
   { title: "Menu", url: "/dashboard/menu", icon: <BookOpenIcon /> },
   { title: "Tables", url: "/dashboard/tables", icon: <ArmchairIcon /> },
   { title: "Inventory", url: "/dashboard/inventory", icon: <BoxesIcon /> },
+  { title: "Suppliers & PO", url: "/dashboard/suppliers", icon: <TruckIcon /> },
   { title: "Staff", url: "/dashboard/staff", icon: <UsersIcon /> },
   { title: "Delivery", url: "/dashboard/delivery-partners", icon: <BikeIcon /> },
 ]
