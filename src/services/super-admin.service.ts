@@ -176,7 +176,7 @@ export const getRestaurantAdminDetail = async (restaurantId: string) => {
     })),
     staff: raw.staffList.map((s) => ({
       id: s.id,
-      fullName: s.fullName,
+      name: s.name,
       role: s.role,
       phone: s.phone,
       status: s.status,
@@ -206,7 +206,7 @@ export const getAllPlatformStaff = async (restaurantId?: string) => {
   const rows = await fetchAllStaffAcrossPlatform(restaurantId);
   return rows.map((s) => ({
     id: s.id,
-    fullName: s.fullName,
+    name: s.name,
     role: s.role,
     phone: s.phone,
     status: s.status,
