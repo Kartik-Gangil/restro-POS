@@ -1,4 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { deriveDeliveryOtp } from "@/lib/delivery-otp";
 import { HttpError } from "@/lib/http-error";
 import type {
   CustomerCreateOrderInput,
@@ -19,6 +20,13 @@ import { findRestaurantById } from "@/repositories/restaurant.repository";
 import { computeBill, type BillLineInput } from "@/services/billing";
 import { getMenu } from "@/services/menu-item.service";
 import type { MenuDTO } from "@/types/menu";
+
+const ACTIVE_DELIVERY_OTP_STATUSES = new Set([
+  "ASSIGNED",
+  "ACCEPTED",
+  "PICKED_UP",
+  "OUT_FOR_DELIVERY",
+]);
 
 const num = (v: unknown): number => Number(v);
 const round2 = (n: number): number =>
@@ -223,6 +231,12 @@ const formatCustomerOrder = (o: CustomerOrderWithRelations) => ({
     ? {
         id: o.delivery.id,
         status: o.delivery.status,
+        deliveryOtp:
+          o.delivery.deliveryOtpHash &&
+          o.delivery.deliveryOtpSentAt &&
+          ACTIVE_DELIVERY_OTP_STATUSES.has(o.delivery.status)
+            ? deriveDeliveryOtp(o.id, o.delivery.deliveryOtpSentAt)
+            : null,
         estimatedMinutes: o.delivery.estimatedMinutes,
         assignedAt: o.delivery.assignedAt?.toISOString() ?? null,
         pickedUpAt: o.delivery.pickedUpAt?.toISOString() ?? null,

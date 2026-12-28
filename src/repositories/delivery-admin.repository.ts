@@ -95,10 +95,12 @@ export const upsertAssignOrderDelivery = async (data: {
   orderId: string;
   deliveryPartnerId: string;
   deliveryOtpHash: string | null;
+  deliveryOtpSentAt?: Date | null;
   actorId: string;
 }): Promise<OrderDeliveryWithPartner> =>
   prisma.$transaction(async (tx) => {
     const now = new Date();
+    const otpSentAt = data.deliveryOtpSentAt ?? now;
     const delivery = await tx.orderDelivery.upsert({
       where: { orderId: data.orderId },
       create: {
@@ -108,7 +110,10 @@ export const upsertAssignOrderDelivery = async (data: {
         status: "ASSIGNED",
         assignedAt: now,
         ...(data.deliveryOtpHash
-          ? { deliveryOtpHash: data.deliveryOtpHash, deliveryOtpSentAt: now }
+          ? {
+              deliveryOtpHash: data.deliveryOtpHash,
+              deliveryOtpSentAt: otpSentAt,
+            }
           : {}),
       },
       update: {
@@ -116,7 +121,10 @@ export const upsertAssignOrderDelivery = async (data: {
         status: "ASSIGNED",
         assignedAt: now,
         ...(data.deliveryOtpHash
-          ? { deliveryOtpHash: data.deliveryOtpHash, deliveryOtpSentAt: now }
+          ? {
+              deliveryOtpHash: data.deliveryOtpHash,
+              deliveryOtpSentAt: otpSentAt,
+            }
           : {}),
       },
       include: {

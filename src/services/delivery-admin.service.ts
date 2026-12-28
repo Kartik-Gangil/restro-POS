@@ -1,6 +1,5 @@
-import { randomInt } from "node:crypto";
-
 import type { DeliveryPartner, DeliveryPartnerStatus } from "@/generated/prisma/client";
+import { deriveDeliveryOtp } from "@/lib/delivery-otp";
 import { hashScrypt } from "@/lib/scrypt";
 import type {
   AssignDeliveryPartnerInput,
@@ -168,7 +167,10 @@ export const assignDeliveryPartner = async (
     throw new Error("Selected delivery partner is not active.");
   }
 
-  const plainOtp = input.generateOtp ? String(randomInt(1000, 10000)) : null;
+  const otpSentAt = input.generateOtp ? new Date() : null;
+  const plainOtp = otpSentAt
+    ? deriveDeliveryOtp(input.orderId, otpSentAt)
+    : null;
   const deliveryOtpHash = plainOtp ? hashScrypt(plainOtp) : null;
 
   const updated = await upsertAssignOrderDelivery({
@@ -176,6 +178,7 @@ export const assignDeliveryPartner = async (
     orderId: input.orderId,
     deliveryPartnerId: partner.id,
     deliveryOtpHash,
+    deliveryOtpSentAt: otpSentAt,
     actorId: actorUserId,
   });
 
