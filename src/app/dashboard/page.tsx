@@ -3,7 +3,7 @@ import { redirect } from "next/navigation"
 import { DashboardView } from "@/components/dashboard/dashboard-view"
 import { EmptyState } from "@/components/shared/empty-state"
 import { PageHeader } from "@/components/shared/page-header"
-import { getAdminContextOrNull } from "@/lib/admin-auth"
+import { getAdminContextOrNull, isSuperAdmin } from "@/lib/admin-auth"
 import { getManagerContextOrNull } from "@/lib/manager-auth"
 import { getDashboard } from "@/services/dashboard.service"
 import { getLowStockCount } from "@/services/stock.service"
@@ -12,7 +12,7 @@ export default async function Page() {
   const ctx = await getManagerContextOrNull()
   if (!ctx) {
     const adminCtx = await getAdminContextOrNull()
-    if (adminCtx) {
+    if (adminCtx && isSuperAdmin(adminCtx.role)) {
       redirect("/admin")
     }
     return (

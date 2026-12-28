@@ -60,7 +60,7 @@ export const getPostLoginPath = async (userId: string): Promise<string> => {
     state &&
     !state.deletedAt &&
     !state.suspendedAt &&
-    isAdminRole(state.role)
+    isSuperAdmin(state.role)
   ) {
     return "/admin";
   }

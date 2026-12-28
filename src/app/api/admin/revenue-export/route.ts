@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { getAdminContextOrNull } from "@/lib/admin-auth";
+import { getAdminContextOrNull, isSuperAdmin } from "@/lib/admin-auth";
 import {
   buildPlatformRevenueCsv,
   getRestaurantRevenueLeaderboard,
@@ -8,7 +8,7 @@ import {
 
 export async function GET() {
   const ctx = await getAdminContextOrNull();
-  if (!ctx) {
+  if (!ctx || !isSuperAdmin(ctx.role)) {
     return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
   }
 
