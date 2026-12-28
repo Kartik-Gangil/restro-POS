@@ -24,6 +24,7 @@ import {
   BoxesIcon,
   UsersIcon,
   BikeIcon,
+  TicketPercentIcon,
   BarChart3Icon,
   Settings2Icon,
   CircleHelpIcon,
@@ -38,6 +39,7 @@ const navMain = [
   { title: "Inventory", url: "/dashboard/inventory", icon: <BoxesIcon /> },
   { title: "Staff", url: "/dashboard/staff", icon: <UsersIcon /> },
   { title: "Delivery", url: "/dashboard/delivery-partners", icon: <BikeIcon /> },
+  { title: "Coupons", url: "/dashboard/coupons", icon: <TicketPercentIcon /> },
   { title: "Audit Log", url: "/dashboard/audit", icon: <ShieldCheckIcon /> },
   { title: "Reports", url: "/dashboard/reports", icon: <BarChart3Icon /> },
 ]
