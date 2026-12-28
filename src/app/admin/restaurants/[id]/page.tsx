@@ -83,7 +83,7 @@ export default async function AdminRestaurantDetailPage({
             ) : (
               staff.map((s) => (
                 <tr key={s.id} className="[&>td]:px-4 [&>td]:py-2.5">
-                  <td className="font-medium">{s.fullName}</td>
+                  <td className="font-medium">{s.name}</td>
                   <td>{s.role}</td>
                   <td className="text-muted-foreground">{s.phone ?? "—"}</td>
                   <td>{s.status}</td>
