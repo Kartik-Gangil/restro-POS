@@ -38,6 +38,7 @@ const navMain = [
   { title: "Inventory", url: "/dashboard/inventory", icon: <BoxesIcon /> },
   { title: "Staff", url: "/dashboard/staff", icon: <UsersIcon /> },
   { title: "Delivery", url: "/dashboard/delivery-partners", icon: <BikeIcon /> },
+  { title: "Audit Log", url: "/dashboard/audit", icon: <ShieldCheckIcon /> },
   { title: "Reports", url: "/dashboard/reports", icon: <BarChart3Icon /> },
 ]
 
