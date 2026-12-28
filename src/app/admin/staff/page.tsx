@@ -72,7 +72,7 @@ export default async function AdminStaffPage({ searchParams }: PageProps) {
             ) : (
               staff.map((s) => (
                 <tr key={s.id} className="[&>td]:px-4 [&>td]:py-3">
-                  <td className="font-medium">{s.fullName}</td>
+                  <td className="font-medium">{s.name}</td>
                   <td>
                     <Link
                       href={`/admin/restaurants/${s.restaurantId}`}
