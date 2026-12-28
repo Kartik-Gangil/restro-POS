@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useRef, useEffect, useCallback } from "react"
+import { useRouter } from "next/navigation"
 
 import { CoffeeIcon } from "lucide-react"
 
@@ -61,6 +62,7 @@ export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
+  const router = useRouter()
   const [authMethod, setAuthMethod] = useState<AuthMethod>("phone")
   const [emailMode, setEmailMode] = useState<EmailMode>("signup")
   const [step, setStep] = useState<Step>("phone")
@@ -143,7 +145,9 @@ export function LoginForm({
   })
 
   const verifyPin = useServerAction(verifyPinAction, {
-    redirectTo: "/dashboard",
+    onSuccess: (data) => {
+      router.push(data?.redirectTo ?? "/dashboard")
+    },
     onError: (message) => {
       setError(toAuthMessage(message))
       if (message === "PIN_LOCKED") {
@@ -154,7 +158,9 @@ export function LoginForm({
   })
 
   const verifyFirebase = useServerAction(verifyFirebaseAction, {
-    redirectTo: "/dashboard",
+    onSuccess: (data) => {
+      router.push(data?.redirectTo ?? "/dashboard")
+    },
     onError: (message) => setError(toAuthMessage(message)),
   })
 
@@ -164,7 +170,9 @@ export function LoginForm({
   })
 
   const emailLogin = useServerAction(emailLoginAction, {
-    redirectTo: "/dashboard",
+    onSuccess: (data) => {
+      router.push(data?.redirectTo ?? "/dashboard")
+    },
     onError: (message) => setError(toAuthMessage(message)),
   })
 

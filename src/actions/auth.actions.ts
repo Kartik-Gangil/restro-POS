@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { withValidation } from "@/actions/helpers";
+import { getPostLoginPath } from "@/lib/admin-auth";
 import { createSession, destroySession } from "@/lib/session";
 import {
   emailLoginSchema,
@@ -22,9 +23,10 @@ import {
 
 export const verifyFirebaseAction = withValidation(
   verifyFirebaseSchema,
-  async (data): Promise<void> => {
+  async (data): Promise<{ redirectTo: string }> => {
     const userId = await verifyFirebase(data.idToken);
     await createSession(userId);
+    return { redirectTo: await getPostLoginPath(userId) };
   },
 );
 
@@ -38,9 +40,10 @@ export const emailSignupAction = withValidation(
 
 export const emailLoginAction = withValidation(
   emailLoginSchema,
-  async (data): Promise<void> => {
+  async (data): Promise<{ redirectTo: string }> => {
     const userId = await loginWithEmail(data);
     await createSession(userId);
+    return { redirectTo: await getPostLoginPath(userId) };
   },
 );
 

@@ -1,6 +1,7 @@
 "use server";
 
 import { withValidation } from "@/actions/helpers";
+import { getPostLoginPath } from "@/lib/admin-auth";
 import { getCurrentUserId } from "@/lib/auth-helpers";
 import { createSession } from "@/lib/session";
 import {
@@ -27,9 +28,10 @@ export const startLoginAction = withValidation(
 /** Verify a phone + PIN and open a session. */
 export const verifyPinAction = withValidation(
   verifyPinSchema,
-  async (data): Promise<void> => {
+  async (data): Promise<{ redirectTo: string }> => {
     const userId = await verifyPinLogin(data.phone, data.pin);
     await createSession(userId);
+    return { redirectTo: await getPostLoginPath(userId) };
   },
 );
 

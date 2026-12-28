@@ -52,3 +52,17 @@ export const requireSuperAdminPage = async (): Promise<AdminContext> => {
   }
   return ctx;
 };
+
+/** Resolve post-login landing path from the user's current DB role. */
+export const getPostLoginPath = async (userId: string): Promise<string> => {
+  const state = await getUserAuthState(userId);
+  if (
+    state &&
+    !state.deletedAt &&
+    !state.suspendedAt &&
+    isAdminRole(state.role)
+  ) {
+    return "/admin";
+  }
+  return "/dashboard";
+};
