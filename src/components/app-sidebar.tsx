@@ -27,6 +27,7 @@ import {
   BikeIcon,
   FileSpreadsheetIcon,
   TicketPercentIcon,
+  ShieldCheckIcon,
   BarChart3Icon,
   Settings2Icon,
   CircleHelpIcon,
