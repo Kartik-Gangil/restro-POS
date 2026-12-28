@@ -1,5 +1,6 @@
-import { UsersTable } from "@/components/admin/users-table";
+import { UsersControlTable } from "@/components/admin/users-control-table";
 import { PageHeader } from "@/components/shared/page-header";
+import { isSuperAdmin, requireAdminPage } from "@/lib/admin-auth";
 import { serializeForClient } from "@/lib/utils";
 import { userListQuerySchema } from "@/lib/validators/admin";
 import { listUsers } from "@/services/admin-user.service";
@@ -15,15 +16,27 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
     role: typeof sp.role === "string" ? sp.role : undefined,
     page: typeof sp.page === "string" ? sp.page : undefined,
   });
-  const result = await listUsers(query);
+
+  const [ctx, result] = await Promise.all([
+    requireAdminPage(),
+    listUsers(query),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Users"
-        description="Every manager and admin on the platform."
+        title="Users & Roles"
+        description={
+          isSuperAdmin(ctx.role)
+            ? "Manage platform accounts, change roles, and suspend or reactivate users."
+            : "View platform user accounts."
+        }
       />
-      <UsersTable data={serializeForClient(result)} />
+      <UsersControlTable
+        data={serializeForClient(result)}
+        currentUserId={ctx.userId}
+        canEdit={isSuperAdmin(ctx.role)}
+      />
     </div>
   );
 }
