@@ -181,7 +181,7 @@ export const fetchRestaurantAdminDetail = async (restaurantId: string) => {
       where: { restaurantId },
       select: {
         id: true,
-        fullName: true,
+        name: true,
         role: true,
         phone: true,
         status: true,
@@ -266,7 +266,7 @@ export const fetchAllStaffAcrossPlatform = async (restaurantId?: string) =>
     where: restaurantId ? { restaurantId } : undefined,
     select: {
       id: true,
-      fullName: true,
+      name: true,
       role: true,
       phone: true,
       status: true,
