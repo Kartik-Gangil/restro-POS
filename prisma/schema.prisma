@@ -927,6 +927,8 @@ model PurchaseOrderItem {
 
   @@index([purchaseOrderId])
   @@index([stockItemId])
+}
+
 /// Restaurant-scoped promotional coupon codes for POS and customer ordering.
 model Coupon {
   id             String    @id @default(cuid())
@@ -949,6 +951,8 @@ model Coupon {
 
   @@unique([restaurantId, code])
   @@index([restaurantId, isActive])
+}
+
 /// Append-only audit log for sensitive POS actions (voids, discounts, settlements, rights changes).
 model AuditLog {
   id           String   @id @default(cuid())
