@@ -24,7 +24,7 @@ import {
   BoxesIcon,
   UsersIcon,
   BikeIcon,
-  ShieldCheckIcon,
+  BarChart3Icon,
   Settings2Icon,
   CircleHelpIcon,
 } from "lucide-react"
@@ -39,12 +39,14 @@ const navMain = [
   { title: "Staff", url: "/dashboard/staff", icon: <UsersIcon /> },
   { title: "Delivery", url: "/dashboard/delivery-partners", icon: <BikeIcon /> },
   { title: "Audit Log", url: "/dashboard/audit", icon: <ShieldCheckIcon /> },
+  { title: "Reports", url: "/dashboard/reports", icon: <BarChart3Icon /> },
 ]
 
 const navSecondary = [
   { title: "Settings", url: "/dashboard/settings", icon: <Settings2Icon /> },
   { title: "Get Help", url: "#", icon: <CircleHelpIcon /> },
 ]
+
 export function AppSidebar({
   user,
   ...props
