@@ -5,20 +5,36 @@ import { usePathname } from "next/navigation";
 import {
   CoffeeIcon,
   LayoutDashboardIcon,
+  PlusCircleIcon,
+  ShieldCheckIcon,
   StoreIcon,
+  UserCogIcon,
   UsersIcon,
+  ArrowLeftIcon,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { title: "Overview", href: "/admin", icon: LayoutDashboardIcon },
-  { title: "Users", href: "/admin/users", icon: UsersIcon },
+  { title: "Overview & Revenue", href: "/admin", icon: LayoutDashboardIcon },
   { title: "Restaurants", href: "/admin/restaurants", icon: StoreIcon },
+  { title: "Onboard Restaurant", href: "/admin/restaurants/new", icon: PlusCircleIcon },
+  { title: "Users & Roles", href: "/admin/users", icon: UsersIcon },
+  { title: "Working Staff", href: "/admin/staff", icon: UserCogIcon },
+  { title: "Platform Audit", href: "/admin/audit", icon: ShieldCheckIcon },
 ] as const;
 
-const isActive = (pathname: string, href: string): boolean =>
-  href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
+const isActive = (pathname: string, href: string): boolean => {
+  if (href === "/admin") return pathname === "/admin";
+  if (href === "/admin/restaurants") {
+    return (
+      pathname === "/admin/restaurants" ||
+      (pathname.startsWith("/admin/restaurants/") &&
+        !pathname.startsWith("/admin/restaurants/new"))
+    );
+  }
+  return pathname.startsWith(href);
+};
 
 export function AdminNav() {
   const pathname = usePathname();
@@ -27,10 +43,12 @@ export function AdminNav() {
     <aside className="bg-sidebar text-sidebar-foreground flex w-60 shrink-0 flex-col border-r">
       <div className="flex h-14 items-center gap-2 border-b px-4">
         <CoffeeIcon className="text-primary size-5" aria-hidden />
-        <span className="font-semibold">Vashnavi Cafe</span>
-        <span className="text-muted-foreground text-xs font-medium">Admin</span>
+        <span className="font-semibold">ElitaleRestro</span>
+        <span className="bg-primary/10 text-primary rounded px-1.5 py-0.5 text-[10px] font-semibold">
+          Admin
+        </span>
       </div>
-      <nav className="flex flex-col gap-1 p-3">
+      <nav className="flex flex-1 flex-col gap-1 p-3">
         {NAV.map((item) => (
           <Link
             key={item.href}
@@ -46,6 +64,15 @@ export function AdminNav() {
             {item.title}
           </Link>
         ))}
+        <div className="mt-auto border-t pt-3">
+          <Link
+            href="/dashboard"
+            className="text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors"
+          >
+            <ArrowLeftIcon className="size-4" aria-hidden />
+            Go to POS
+          </Link>
+        </div>
       </nav>
     </aside>
   );
