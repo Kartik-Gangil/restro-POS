@@ -26,6 +26,7 @@ import {
   restoreForLines,
   runStockMovement,
 } from "@/services/stock-depletion.service";
+import { logAuditEvent } from "@/services/audit.service";
 import { resolveTableForOrder } from "@/services/table.service";
 import type { MenuDTO } from "@/types/menu";
 import type { OrderDTO } from "@/types/order";
@@ -316,6 +317,16 @@ export const voidLine = async (
     throw new Error(ORDER_ITEM_NOT_FOUND);
   }
   await setLineState(input.itemId, "VOID", input.reason);
+  await logAuditEvent({
+    restaurantId: ctx.restaurantId,
+    actorKind: ctx.userId ? "MANAGER" : "STAFF",
+    actorId: ctx.userId ?? ctx.staffId ?? null,
+    action: "ORDER_LINE_VOIDED",
+    entityType: "ORDER_ITEM",
+    entityId: input.itemId,
+    reason: input.reason ?? null,
+    metadata: { orderNumber: order.orderNumber, itemName: line.name, qty: line.quantity },
+  });
   if (line.state !== "VOID") {
     await runStockMovement("restore", order.id, () =>
       restoreForLines(
@@ -336,6 +347,16 @@ export const voidWholeOrder = async (
     throw new Error(ORDER_NOT_OPEN);
   }
   await voidOrderRepo(input.orderId, ctx.userId, input.reason);
+  await logAuditEvent({
+    restaurantId: ctx.restaurantId,
+    actorKind: ctx.userId ? "MANAGER" : "STAFF",
+    actorId: ctx.userId ?? ctx.staffId ?? null,
+    action: "ORDER_VOIDED",
+    entityType: "ORDER",
+    entityId: input.orderId,
+    reason: input.reason ?? null,
+    metadata: { orderNumber: order.orderNumber, orderType: order.orderType, itemCount: order.items.length },
+  });
   await runStockMovement("restore", input.orderId, () =>
     restoreForLines(
       ctx,

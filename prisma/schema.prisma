@@ -242,6 +242,8 @@ model Restaurant {
   deliveryPartners DeliveryPartner[]
   suppliers        Supplier[]
   purchaseOrders   PurchaseOrder[]
+  coupons          Coupon[]
+  auditLogs        AuditLog[]
 
   @@index([ownerId])
   @@index([isActive])
@@ -723,6 +725,11 @@ model Staff {
   pinHash               String
   loginFailedAttempts   Int             @default(0)
   loginLockedUntil      DateTime?
+  canVoidOrders         Boolean         @default(false)
+  canApplyDiscount      Boolean         @default(false)
+  maxDiscountPct        Decimal         @default(0) @db.Decimal(5, 2)
+  canSettleBills        Boolean         @default(true)
+  canViewReports        Boolean         @default(false)
   createdAt             DateTime        @default(now())
   updatedAt             DateTime        @updatedAt
   deletedAt             DateTime?
@@ -920,4 +927,45 @@ model PurchaseOrderItem {
 
   @@index([purchaseOrderId])
   @@index([stockItemId])
+/// Restaurant-scoped promotional coupon codes for POS and customer ordering.
+model Coupon {
+  id             String    @id @default(cuid())
+  restaurantId   String
+  code           String
+  description    String?
+  discountType   String
+  discountValue  Decimal   @db.Decimal(10, 2)
+  minOrderAmount Decimal   @default(0) @db.Decimal(10, 2)
+  maxDiscount    Decimal?  @db.Decimal(10, 2)
+  usageLimit     Int?
+  usedCount      Int       @default(0)
+  validFrom      DateTime?
+  validUntil     DateTime?
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+
+  @@unique([restaurantId, code])
+  @@index([restaurantId, isActive])
+/// Append-only audit log for sensitive POS actions (voids, discounts, settlements, rights changes).
+model AuditLog {
+  id           String   @id @default(cuid())
+  restaurantId String
+  actorKind    String
+  actorId      String?
+  actorName    String?
+  action       String
+  entityType   String
+  entityId     String
+  reason       String?
+  metadata     Json?
+  createdAt    DateTime @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+
+  @@index([restaurantId, createdAt])
+  @@index([restaurantId, action])
+  @@index([entityType, entityId])
 }
