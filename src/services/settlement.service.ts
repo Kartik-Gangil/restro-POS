@@ -1,5 +1,6 @@
 import type { SettleInput, SettleTableInput } from "@/lib/validators/order";
 import { settleManyOrders, settleOrder } from "@/repositories/order.repository";
+import { logAuditEvent } from "@/services/audit.service";
 import { computeBill } from "@/services/billing";
 import {
   loadOwnedOrder,
@@ -49,6 +50,36 @@ export const settle = async (
       reference: p.reference ?? null,
       receivedById: ctx.userId,
     })),
+  });
+  if (bill.discountTotal > 0) {
+    await logAuditEvent({
+      restaurantId: ctx.restaurantId,
+      actorKind: ctx.userId ? "MANAGER" : "STAFF",
+      actorId: ctx.userId ?? ctx.staffId ?? null,
+      action: "DISCOUNT_APPLIED",
+      entityType: "ORDER",
+      entityId: input.orderId,
+      reason: input.discountReason ?? null,
+      metadata: {
+        orderNumber: order.orderNumber,
+        discountType: input.discountType,
+        discountValue: input.discountValue,
+        discountTotal: bill.discountTotal,
+      },
+    });
+  }
+  await logAuditEvent({
+    restaurantId: ctx.restaurantId,
+    actorKind: ctx.userId ? "MANAGER" : "STAFF",
+    actorId: ctx.userId ?? ctx.staffId ?? null,
+    action: "ORDER_SETTLED",
+    entityType: "ORDER",
+    entityId: input.orderId,
+    metadata: {
+      orderNumber: order.orderNumber,
+      grandTotal: bill.grandTotal,
+      modes: input.payments.map((p) => p.mode).join(","),
+    },
   });
   return mapOrder(settled);
 };

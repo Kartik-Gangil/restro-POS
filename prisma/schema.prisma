@@ -241,6 +241,7 @@ model Restaurant {
   staff            Staff[]
   deliveryPartners DeliveryPartner[]
   coupons          Coupon[]
+  auditLogs        AuditLog[]
 
   @@index([ownerId])
   @@index([isActive])
@@ -720,6 +721,11 @@ model Staff {
   pinHash               String
   loginFailedAttempts   Int             @default(0)
   loginLockedUntil      DateTime?
+  canVoidOrders         Boolean         @default(false)
+  canApplyDiscount      Boolean         @default(false)
+  maxDiscountPct        Decimal         @default(0) @db.Decimal(5, 2)
+  canSettleBills        Boolean         @default(true)
+  canViewReports        Boolean         @default(false)
   createdAt             DateTime        @default(now())
   updatedAt             DateTime        @updatedAt
   deletedAt             DateTime?
@@ -883,4 +889,23 @@ model Coupon {
 
   @@unique([restaurantId, code])
   @@index([restaurantId, isActive])
+/// Append-only audit log for sensitive POS actions (voids, discounts, settlements, rights changes).
+model AuditLog {
+  id           String   @id @default(cuid())
+  restaurantId String
+  actorKind    String
+  actorId      String?
+  actorName    String?
+  action       String
+  entityType   String
+  entityId     String
+  reason       String?
+  metadata     Json?
+  createdAt    DateTime @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+
+  @@index([restaurantId, createdAt])
+  @@index([restaurantId, action])
+  @@index([entityType, entityId])
 }
