@@ -1,11 +1,19 @@
 import type { User } from "@/generated/prisma/client";
 import { verifyFirebaseIdToken, findOrCreateUserByPhone } from "@/lib/firebase-auth";
+import { sendPasswordResetEmail } from "@/lib/email";
 import { hashPassword, verifyPassword } from "@/lib/password";
+import {
+  createPasswordResetToken,
+  peekPasswordResetUserId,
+  verifyPasswordResetToken,
+} from "@/lib/password-reset";
 import type { EmailLoginInput, EmailSignupInput } from "@/lib/validators/auth";
 import {
   createUser,
   findUserByEmail,
+  findUserById,
   findUserByPhone,
+  updateUser,
 } from "@/repositories/user.repository";
 
 export const OTP_USER_NOT_FOUND = "OTP_USER_NOT_FOUND";
@@ -115,4 +123,69 @@ export const loginWithEmail = async (
   }
 
   return user.id;
+};
+
+export const INVALID_RESET_TOKEN = "INVALID_RESET_TOKEN";
+
+/**
+ * Request a password reset link for an active email+password account.
+ * Always resolves without leaking whether the email exists.
+ */
+export const requestPasswordReset = async (
+  email: string,
+  origin: string,
+): Promise<void> => {
+  const user = await findUserByEmail(email);
+  if (
+    !user ||
+    !user.passwordHash ||
+    user.deletedAt ||
+    user.suspendedAt ||
+    !user.isActive
+  ) {
+    return;
+  }
+
+  const token = createPasswordResetToken(user.id, user.passwordHash);
+  const resetUrl = `${origin.replace(/\/$/, "")}/reset-password?token=${encodeURIComponent(token)}`;
+  await sendPasswordResetEmail({
+    to: email,
+    resetUrl,
+    name: user.name,
+  });
+};
+
+/**
+ * Verify a self-invalidating reset token and replace the user's password hash.
+ * Throws INVALID_RESET_TOKEN on missing, expired, reused, or tampered tokens.
+ */
+export const resetPasswordWithToken = async (
+  token: string,
+  newPassword: string,
+): Promise<void> => {
+  const userId = peekPasswordResetUserId(token);
+  if (!userId) {
+    throw new Error(INVALID_RESET_TOKEN);
+  }
+
+  const user = await findUserById(userId);
+  if (
+    !user ||
+    !user.passwordHash ||
+    user.deletedAt ||
+    user.suspendedAt ||
+    !user.isActive
+  ) {
+    throw new Error(INVALID_RESET_TOKEN);
+  }
+
+  const verified = verifyPasswordResetToken(token, user.passwordHash);
+  if (!verified) {
+    throw new Error(INVALID_RESET_TOKEN);
+  }
+
+  await updateUser(user.id, {
+    passwordHash: hashPassword(newPassword),
+    passwordUpdatedAt: new Date(),
+  });
 };
