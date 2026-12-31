@@ -1,5 +1,6 @@
 import type { DeliveryPartner, DeliveryPartnerStatus } from "@/generated/prisma/client";
 import { deriveDeliveryOtp } from "@/lib/delivery-otp";
+import { syncDeliveryOtpToWorker } from "@/lib/worker-sync";
 import { hashScrypt } from "@/lib/scrypt";
 import type {
   AssignDeliveryPartnerInput,
@@ -181,6 +182,19 @@ export const assignDeliveryPartner = async (
     deliveryOtpSentAt: otpSentAt,
     actorId: actorUserId,
   });
+
+  if (deliveryOtpHash) {
+    await syncDeliveryOtpToWorker({
+      deliveryId: updated.id,
+      action: "set",
+      otpHash: deliveryOtpHash,
+    });
+  } else {
+    await syncDeliveryOtpToWorker({
+      deliveryId: updated.id,
+      action: "clear",
+    });
+  }
 
   return { delivery: mapDelivery(updated), plainOtp };
 };
