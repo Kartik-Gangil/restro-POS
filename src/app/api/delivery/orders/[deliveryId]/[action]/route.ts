@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { apiError, apiOk, HttpError } from "@/lib/http-error";
 import { getMobileAuthOrNull } from "@/lib/mobile-auth-context";
 import { verifyScrypt } from "@/lib/scrypt";
+import { syncDeliveryOtpToWorker } from "@/lib/worker-sync";
 import {
   deliveryActionBodySchema,
   deliveryActionSchema,
@@ -75,6 +76,16 @@ export const POST = async (req: NextRequest, ctx: Ctx): Promise<Response> => {
       latitude: parsedBody.data.latitude ?? null,
       longitude: parsedBody.data.longitude ?? null,
     });
+
+    if (
+      parsedAction.data === "deliver" ||
+      parsedAction.data === "fail"
+    ) {
+      await syncDeliveryOtpToWorker({
+        deliveryId: existing.id,
+        action: "clear",
+      });
+    }
 
     return apiOk({ delivery: updated });
   } catch (err) {
