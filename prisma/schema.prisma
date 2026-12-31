@@ -146,6 +146,7 @@ model User {
   updatedAt       DateTime  @updatedAt
 
   ownedRestaurants Restaurant[] @relation("RestaurantOwner")
+  restaurantMemberships RestaurantMember[]
 
   @@index([role])
 }
@@ -244,9 +245,28 @@ model Restaurant {
   purchaseOrders   PurchaseOrder[]
   coupons          Coupon[]
   auditLogs        AuditLog[]
+  members          RestaurantMember[]
 
   @@index([ownerId])
   @@index([isActive])
+}
+
+/// Grants a User access to manage or administer a specific Restaurant.
+/// Supports both co-admins (scoped to this restaurant only) and managers.
+model RestaurantMember {
+  id           String   @id @default(cuid())
+  restaurantId String
+  userId       String
+  role         UserRole @default(MANAGER)
+  addedById    String?
+  createdAt    DateTime @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([restaurantId, userId])
+  @@index([restaurantId])
+  @@index([userId])
 }
 
 /// A restaurant gallery image (Supabase Storage). Logo/cover are columns on

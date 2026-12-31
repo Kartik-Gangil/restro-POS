@@ -15,6 +15,8 @@ import { ProfileHeader } from "@/components/settings/profile-header"
 import { RestaurantProfileForm } from "@/components/settings/restaurant-profile-form"
 import { SelfOrderCard } from "@/components/settings/self-order-card"
 import { SignInPinCard } from "@/components/settings/sign-in-pin-card"
+import { RestaurantMembersPanel } from "@/components/shared/restaurant-members-panel"
+import { canManageRestaurantMembers, listRestaurantMembersForView } from "@/services/restaurant-member.service"
 import { TaxSettingsForm } from "@/components/settings/tax-settings-form"
 import { UsernameCard } from "@/components/settings/username-card"
 import { VideosManager } from "@/components/settings/videos-manager"
@@ -80,6 +82,10 @@ export default async function SettingsPage() {
   const selfOrderEnabled = await getSelfOrderEnabled(ctx.restaurantId)
   const invoiceFooter = await getInvoiceFooterNote(ctx.restaurantId)
   const deliverySettings = await getDeliverySettings(ctx.restaurantId)
+  const [membersView, canManageMembers] = await Promise.all([
+    listRestaurantMembersForView(ctx.restaurantId),
+    canManageRestaurantMembers(ctx.userId, ctx.restaurantId),
+  ])
 
   const essentials: (string | null)[] = [
     profile.name,
@@ -209,6 +215,16 @@ export default async function SettingsPage() {
           >
             <UsernameCard username={profile.username} />
             <SignInPinCard status={pinStatus} />
+            <RestaurantMembersPanel
+              restaurantId={ctx.restaurantId}
+              members={membersView.members}
+              canEdit={canManageMembers}
+              scopeLabel={
+                canManageMembers
+                  ? "Restaurant Admin scope: enroll new or existing users into this restaurant only."
+                  : "View enrolled users for this restaurant. Only a Restaurant Admin or Super Admin can make changes."
+              }
+            />
           </TabsContent>
         </div>
       </Tabs>
