@@ -19,10 +19,15 @@ export default async function AdminRestaurantDetailPage({
   readonly params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [ctx, detail, membersView] = await Promise.all([
+  const [ctx, detail, membersResult] = await Promise.all([
     requireAdminPage(),
     getRestaurantAdminDetail(id),
-    listRestaurantMembersForView(id).catch(() => null),
+    listRestaurantMembersForView(id)
+      .then((view) => ({ view, error: null as string | null }))
+      .catch((err: unknown) => ({
+        view: null,
+        error: err instanceof Error ? err.message : "Failed to load team members.",
+      })),
   ]);
   if (!detail) {
     notFound();
@@ -62,13 +67,17 @@ export default async function AdminRestaurantDetailPage({
         <Kpi label="Expiring Stock (7d)" value={String(stats.expiringSoonCount)} sub={`${staff.length} staff · ${deliveryPartners.length} riders`} />
       </div>
 
-      {membersView && (
+      {membersResult.view ? (
         <RestaurantMembersPanel
           restaurantId={restaurant.id}
-          members={membersView.members}
+          members={membersResult.view.members}
           canEdit={canEdit}
           scopeLabel="Super Admin scope: enroll new or existing users into this restaurant as Manager or Restaurant Admin."
         />
+      ) : (
+        <div className="border-destructive/40 bg-destructive/5 text-destructive rounded-lg border p-4 text-sm">
+          Could not load Team &amp; Access panel: {membersResult.error}
+        </div>
       )}
 
       <div className="overflow-x-auto rounded-lg border">

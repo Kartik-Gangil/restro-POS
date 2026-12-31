@@ -3,16 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ArrowLeftIcon,
   CoffeeIcon,
   LayoutDashboardIcon,
+  LogOutIcon,
   PlusCircleIcon,
   ShieldCheckIcon,
   StoreIcon,
   UserCogIcon,
   UsersIcon,
-  ArrowLeftIcon,
 } from "lucide-react";
 
+import { logoutAction } from "@/actions/auth.actions";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -64,7 +66,7 @@ export function AdminNav() {
             {item.title}
           </Link>
         ))}
-        <div className="mt-auto border-t pt-3">
+        <div className="mt-auto flex flex-col gap-1 border-t pt-3">
           <Link
             href="/dashboard"
             className="text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors"
@@ -72,6 +74,15 @@ export function AdminNav() {
             <ArrowLeftIcon className="size-4" aria-hidden />
             Go to POS
           </Link>
+          <form action={logoutAction}>
+            <button
+              type="submit"
+              className="text-destructive hover:bg-destructive/10 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium transition-colors"
+            >
+              <LogOutIcon className="size-4" aria-hidden />
+              Log out
+            </button>
+          </form>
         </div>
       </nav>
     </aside>
