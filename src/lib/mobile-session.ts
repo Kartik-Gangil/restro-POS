@@ -2,7 +2,7 @@ import { jwtVerify, SignJWT } from "jose";
 
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
-const KINDS = ["manager", "staff"] as const;
+const KINDS = ["manager", "staff", "customer", "rider"] as const;
 export type MobileTokenKind = (typeof KINDS)[number];
 
 const ROLES = [
@@ -12,6 +12,8 @@ const ROLES = [
   "WAITER",
   "KITCHEN",
   "MANAGEMENT",
+  "CUSTOMER",
+  "RIDER",
 ] as const;
 export type MobileTokenRole = (typeof ROLES)[number];
 

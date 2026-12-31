@@ -1,9 +1,9 @@
 "use client";
 
-import { useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
-import type { ActionResult } from "@/types";
+import { failure, type ActionResult } from "@/types";
 
 interface UseServerActionOptions<T> {
   readonly onSuccess?: (data: T | undefined) => void;
@@ -17,7 +17,13 @@ interface UseServerActionOptions<T> {
 
 /**
  * Standard wrapper for invoking a Server Action from a client component.
- * Handles the pending transition, success/redirect/refresh, and error routing.
+ * Handles the pending state, success/redirect/refresh, and error routing.
+ *
+ * `isPending` covers only the Server Action call itself. The success
+ * callbacks (closing a dialog, `router.refresh()`) run after it, outside any
+ * transition. Previously everything ran inside one async transition, so a
+ * slow or stalled `router.refresh()` kept the button on "Saving…" and the
+ * dialog open even though the save had already succeeded.
  */
 export function useServerAction<TInput, TOutput>(
   action: (input: TInput) => Promise<ActionResult<TOutput>>,
@@ -26,19 +32,35 @@ export function useServerAction<TInput, TOutput>(
   readonly execute: (input: TInput) => void;
   readonly isPending: boolean;
 } {
-  const [isPending, startTransition] = useTransition();
+  const [isRunning, setIsRunning] = useState(false);
+  const running = useRef(false);
+  const [, startTransition] = useTransition();
   const router = useRouter();
 
   const execute = (input: TInput): void => {
-    startTransition(async () => {
-      const result = await action(input);
+    // Ignore double clicks while a call is in flight.
+    if (running.current) return;
+    running.current = true;
+    setIsRunning(true);
+
+    void (async () => {
+      let result: ActionResult<TOutput>;
+      try {
+        result = await action(input);
+      } catch {
+        result = failure<TOutput>("Something went wrong");
+      } finally {
+        running.current = false;
+        setIsRunning(false);
+      }
+
       if (result.success) {
         options.onSuccess?.(result.data);
-        if (options.refresh) {
-          router.refresh();
-        }
-        if (options.redirectTo) {
-          router.push(options.redirectTo);
+        if (options.refresh || options.redirectTo) {
+          startTransition(() => {
+            if (options.refresh) router.refresh();
+            if (options.redirectTo) router.push(options.redirectTo);
+          });
         }
       } else {
         options.onError?.(
@@ -46,8 +68,8 @@ export function useServerAction<TInput, TOutput>(
           result.fieldErrors,
         );
       }
-    });
+    })();
   };
 
-  return { execute, isPending };
+  return { execute, isPending: isRunning };
 }

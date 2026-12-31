@@ -67,9 +67,9 @@ export const computeBill = (
   // 2. Target discount on the pre-tax base.
   const targetDiscount =
     discount.type === "PERCENT"
-      ? round2((subtotal * discount.value) / 100)
+      ? round2((subtotal * Math.min(Math.max(discount.value, 0), 100)) / 100)
       : discount.type === "FLAT"
-        ? Math.min(round2(discount.value), subtotal)
+        ? Math.min(Math.max(round2(discount.value), 0), subtotal)
         : 0;
 
   // 3. Allocate discount proportionally, then tax the discounted base.

@@ -81,6 +81,41 @@ enum DiscountType {
 enum OrderSource {
   STAFF
   SELF_ORDER
+  CUSTOMER_APP
+}
+
+enum DeliveryStatus {
+  UNASSIGNED
+  ASSIGNED
+  ACCEPTED
+  PICKED_UP
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+  CANCELLED
+}
+
+enum DeliveryPartnerStatus {
+  AVAILABLE
+  BUSY
+  OFFLINE
+  SUSPENDED
+}
+
+enum PaymentProvider {
+  MANUAL
+  RAZORPAY
+  PAYTM
+  PHONEPE
+  STRIPE
+}
+
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
 }
 
 /// Restaurant manager / operator account.
@@ -178,6 +213,11 @@ model Restaurant {
   // Public guest self-ordering (`/order/[username]`); off until the owner opts in.
   selfOrderEnabled Boolean            @default(false)
 
+  // Delivery configuration (optional; used by customer ordering app).
+  deliveryFeeFlat  Decimal?           @db.Decimal(10, 2)
+  minDeliveryOrder Decimal?           @db.Decimal(10, 2)
+  deliveryRadiusKm Decimal?           @db.Decimal(5, 2)
+
   // Custom note printed at the foot of the invoice/bill (owner-editable).
   invoiceFooterNote String?
 
@@ -197,8 +237,13 @@ model Restaurant {
   tables         DiningTable[]
   images         RestaurantImage[]
   videos         RestaurantVideo[]
-  stockItems     StockItem[]
-  staff          Staff[]
+  stockItems       StockItem[]
+  staff            Staff[]
+  deliveryPartners DeliveryPartner[]
+  suppliers        Supplier[]
+  purchaseOrders   PurchaseOrder[]
+  coupons          Coupon[]
+  auditLogs        AuditLog[]
 
   @@index([ownerId])
   @@index([isActive])
@@ -431,14 +476,18 @@ model Order {
   restaurantId    String
   orderNumber     Int
   invoiceNumber   Int?
-  idempotencyKey  String       @unique
+  idempotencyKey  String
   orderType       OrderType    @default(TAKEAWAY)
   status          OrderStatus  @default(OPEN)
   tableLabel      String?
   tableId         String?
-  customerName    String?
-  customerPhone   String?
-  customerAddress String?
+  customerId        String?
+  customerAddressId String?
+  customerName      String?
+  customerPhone     String?
+  customerAddress   String?
+  deliveryFee       Decimal      @default(0) @db.Decimal(10, 2)
+  deliverySnapshot  Json?
   note            String?
 
   subtotal       Decimal      @default(0) @db.Decimal(10, 2)
@@ -461,13 +510,17 @@ model Order {
   deletedAt  DateTime?
 
   restaurant Restaurant  @relation(fields: [restaurantId], references: [id])
-  table      DiningTable? @relation(fields: [tableId], references: [id])
+  table      DiningTable?   @relation(fields: [tableId], references: [id])
+  customer   Customer?      @relation(fields: [customerId], references: [id])
+  delivery   OrderDelivery?
   items      OrderItem[]
   payments   Payment[]
 
   @@unique([restaurantId, orderNumber])
   @@index([restaurantId, status])
   @@index([tableId])
+  @@index([customerId])
+  @@unique([restaurantId, idempotencyKey])
 }
 
 /// One line on an order — fully snapshotted from the menu at add time.
@@ -519,9 +572,16 @@ model Payment {
   mode         PaymentMode
   amount       Decimal     @db.Decimal(10, 2)
   tendered     Decimal?    @db.Decimal(10, 2)
-  reference    String?
-  receivedById String?
-  createdAt    DateTime    @default(now())
+  reference         String?
+  receivedById      String?
+  provider          PaymentProvider @default(MANUAL)
+  status            PaymentStatus   @default(CAPTURED)
+  providerOrderId   String?
+  providerPaymentId String?         @unique
+  providerSignature String?
+  webhookEventId    String?         @unique
+  paidAt            DateTime?
+  createdAt         DateTime        @default(now())
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
@@ -559,6 +619,7 @@ model StockItem {
   parLevel     Decimal?  @db.Decimal(12, 3)
   costPerUnit  Decimal?  @db.Decimal(12, 2)
   supplier     String?
+  expiryDate   DateTime?
   notes        String?
   isActive     Boolean   @default(true)
   createdAt    DateTime  @default(now())
@@ -568,6 +629,7 @@ model StockItem {
   restaurant Restaurant        @relation(fields: [restaurantId], references: [id])
   movements  StockMovement[]
   usedIn     RecipeComponent[]
+  poItems    PurchaseOrderItem[]
 
   @@unique([restaurantId, name])
   @@index([restaurantId])
@@ -663,6 +725,11 @@ model Staff {
   pinHash               String
   loginFailedAttempts   Int             @default(0)
   loginLockedUntil      DateTime?
+  canVoidOrders         Boolean         @default(false)
+  canApplyDiscount      Boolean         @default(false)
+  maxDiscountPct        Decimal         @default(0) @db.Decimal(5, 2)
+  canSettleBills        Boolean         @default(true)
+  canViewReports        Boolean         @default(false)
   createdAt             DateTime        @default(now())
   updatedAt             DateTime        @updatedAt
   deletedAt             DateTime?
@@ -692,4 +759,217 @@ model PushToken {
   @@unique([subjectKind, subjectId, deviceId])
   @@index([subjectKind, subjectId])
   @@index([restaurantId])
+}
+
+/// Global customer account across the platform (phone OTP via Firebase).
+model Customer {
+  id              String    @id @default(cuid())
+  phone           String    @unique
+  phoneVerifiedAt DateTime?
+  name            String?
+  email           String?
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+
+  addresses CustomerAddress[]
+  orders    Order[]
+}
+
+model CustomerAddress {
+  id             String    @id @default(cuid())
+  customerId     String
+  label          String
+  recipientName  String?
+  recipientPhone String?
+  addressLine1   String
+  addressLine2   String?
+  landmark       String?
+  city           String
+  state          String?
+  postalCode     String?
+  latitude       Float?
+  longitude      Float?
+  isDefault      Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+}
+
+/// Delivery rider account. `restaurantId` is nullable so a rider can be
+/// dedicated to one restaurant OR operate across multiple outlets.
+model DeliveryPartner {
+  id             String                @id @default(cuid())
+  restaurantId   String?
+  phone          String                @unique
+  name           String
+  photoUrl       String?
+  vehicleType    String?
+  vehicleNumber  String?
+  status         DeliveryPartnerStatus @default(OFFLINE)
+  isVerified     Boolean               @default(false)
+  isActive       Boolean               @default(true)
+  lastLatitude   Float?
+  lastLongitude  Float?
+  lastLocationAt DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  deletedAt      DateTime?
+
+  restaurant Restaurant?     @relation(fields: [restaurantId], references: [id])
+  deliveries OrderDelivery[]
+
+  @@index([restaurantId, status])
+}
+
+/// 1:1 delivery lifecycle record for a DELIVERY Order.
+model OrderDelivery {
+  id                String         @id @default(cuid())
+  orderId           String         @unique
+  restaurantId      String
+  deliveryPartnerId String?
+  status            DeliveryStatus @default(UNASSIGNED)
+  deliveryOtpHash   String?
+  deliveryOtpSentAt DateTime?
+  estimatedMinutes  Int?
+  distanceKm        Decimal?       @db.Decimal(6, 2)
+  assignedAt        DateTime?
+  acceptedAt        DateTime?
+  pickedUpAt        DateTime?
+  outForDeliveryAt  DateTime?
+  deliveredAt       DateTime?
+  failedAt          DateTime?
+  failureReason     String?
+  proofPhotoUrl     String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  order           Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  deliveryPartner DeliveryPartner? @relation(fields: [deliveryPartnerId], references: [id])
+
+  @@index([restaurantId, status])
+  @@index([deliveryPartnerId, status])
+}
+
+/// Append-only audit log for delivery transitions & periodic GPS checkpoints.
+model DeliveryEvent {
+  id              String          @id @default(cuid())
+  orderDeliveryId String
+  status          DeliveryStatus?
+  actorKind       String
+  actorId         String?
+  latitude        Float?
+  longitude       Float?
+  note            String?
+  createdAt       DateTime        @default(now())
+
+  @@index([orderDeliveryId, createdAt])
+}
+
+/// Raw material suppliers / vendors for purchase orders and GRN.
+model Supplier {
+  id           String   @id @default(cuid())
+  restaurantId String
+  name         String
+  phone        String?
+  email        String?
+  gstin        String?
+  address      String?
+  notes        String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  restaurant     Restaurant      @relation(fields: [restaurantId], references: [id])
+  purchaseOrders PurchaseOrder[]
+
+  @@unique([restaurantId, name])
+  @@index([restaurantId, isActive])
+}
+
+/// Purchase orders (PO) that transition to RECEIVED (GRN) and increment StockItem.onHand.
+model PurchaseOrder {
+  id           String    @id @default(cuid())
+  restaurantId String
+  supplierId   String
+  poNumber     String
+  status       String    @default("ORDERED")
+  totalAmount  Decimal   @default(0) @db.Decimal(12, 2)
+  notes        String?
+  expectedDate DateTime?
+  receivedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  restaurant Restaurant          @relation(fields: [restaurantId], references: [id])
+  supplier   Supplier            @relation(fields: [supplierId], references: [id])
+  items      PurchaseOrderItem[]
+
+  @@unique([restaurantId, poNumber])
+  @@index([restaurantId, status])
+}
+
+model PurchaseOrderItem {
+  id              String  @id @default(cuid())
+  purchaseOrderId String
+  stockItemId     String
+  quantity        Decimal @db.Decimal(12, 3)
+  unitCost        Decimal @db.Decimal(12, 2)
+  lineTotal       Decimal @db.Decimal(12, 2)
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  stockItem     StockItem     @relation(fields: [stockItemId], references: [id])
+
+  @@index([purchaseOrderId])
+  @@index([stockItemId])
+}
+
+/// Restaurant-scoped promotional coupon codes for POS and customer ordering.
+model Coupon {
+  id             String    @id @default(cuid())
+  restaurantId   String
+  code           String
+  description    String?
+  discountType   String
+  discountValue  Decimal   @db.Decimal(10, 2)
+  minOrderAmount Decimal   @default(0) @db.Decimal(10, 2)
+  maxDiscount    Decimal?  @db.Decimal(10, 2)
+  usageLimit     Int?
+  usedCount      Int       @default(0)
+  validFrom      DateTime?
+  validUntil     DateTime?
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+
+  @@unique([restaurantId, code])
+  @@index([restaurantId, isActive])
+}
+
+/// Append-only audit log for sensitive POS actions (voids, discounts, settlements, rights changes).
+model AuditLog {
+  id           String   @id @default(cuid())
+  restaurantId String
+  actorKind    String
+  actorId      String?
+  actorName    String?
+  action       String
+  entityType   String
+  entityId     String
+  reason       String?
+  metadata     Json?
+  createdAt    DateTime @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+
+  @@index([restaurantId, createdAt])
+  @@index([restaurantId, action])
+  @@index([entityType, entityId])
 }

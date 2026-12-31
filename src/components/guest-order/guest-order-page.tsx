@@ -48,6 +48,7 @@ import type { GuestOrderSummaryDTO } from "@/types/order";
 
 const ERRORS: Record<string, string> = {
   GUEST_OTP_RATE_LIMITED: "Please wait a moment before requesting another code.",
+  GUEST_OTP_BUSY: "We can't send codes right now. Please ask your server to take the order.",
   GUEST_OTP_EXPIRED: "That code expired — request a new one.",
   GUEST_OTP_INVALID: "Incorrect code. Try again.",
   GUEST_OTP_TOO_MANY_ATTEMPTS: "Too many attempts. Request a new code.",

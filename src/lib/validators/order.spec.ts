@@ -69,6 +69,12 @@ describe("settleSchema", () => {
     ).toBe(false);
   });
 
+  it("rejects a percent discount over 100", () => {
+    const base = { orderId: "o1", discountType: "PERCENT", payments: [{ mode: "CASH", amount: 100 }] };
+    expect(settleSchema.safeParse({ ...base, discountValue: 150 }).success).toBe(false);
+    expect(settleSchema.safeParse({ ...base, discountValue: 100 }).success).toBe(true);
+  });
+
   it("requires at least one payment", () => {
     expect(
       settleSchema.safeParse({ orderId: "o1", payments: [] }).success,

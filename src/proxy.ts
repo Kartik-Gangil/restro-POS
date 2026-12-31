@@ -7,7 +7,7 @@ import {
 } from "@/lib/mobile-session";
 
 /** Routes reachable without an authenticated session (login + admin preview + public guest ordering). */
-const PUBLIC_ROUTES = ["/login", "/admin", "/order"];
+const PUBLIC_ROUTES = ["/login", "/reset-password", "/admin", "/order"];
 
 /** Auth pages a signed-in user should be redirected away from. */
 const AUTH_ROUTES = ["/login"];
@@ -34,6 +34,14 @@ const PUBLIC_MOBILE_API_PATHS = [
   "/api/mobile/auth/verify-otp",
   "/api/mobile/auth/verify-pin",
 ];
+
+const PUBLIC_CUSTOMER_API_PREFIXES = [
+  "/api/customer/auth/verify-otp",
+  "/api/customer/restaurants/",
+  "/api/customer/webhooks/payments/",
+];
+
+const PUBLIC_DELIVERY_API_PATHS = ["/api/delivery/auth/verify-otp"];
 
 const matchesRoute = (pathname: string, routes: readonly string[]): boolean =>
   routes.some(
@@ -93,9 +101,39 @@ const handleStaffArea = (request: NextRequest): NextResponse => {
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
 
-  // Mobile API auth — Bearer JWT gate; public endpoints (login) allow-listed.
+  // Mobile, customer, and delivery API auth — Bearer JWT gate with public allow-lists.
   if (pathname.startsWith("/api/mobile/")) {
     return handleMobileApi(request);
+  }
+  if (pathname.startsWith("/api/customer/")) {
+    if (PUBLIC_CUSTOMER_API_PREFIXES.some((p) => pathname.startsWith(p))) {
+      return NextResponse.next();
+    }
+    const token = readMobileBearerToken(request.headers);
+    if (!token) return mobileUnauthorized();
+    const payload = await verifyMobileBearerToken(token);
+    if (!payload || payload.kind !== "customer") {
+      return NextResponse.json(
+        { error: "Customer bearer token required.", code: "FORBIDDEN" },
+        { status: 403 },
+      );
+    }
+    return NextResponse.next();
+  }
+  if (pathname.startsWith("/api/delivery/")) {
+    if (PUBLIC_DELIVERY_API_PATHS.includes(pathname)) {
+      return NextResponse.next();
+    }
+    const token = readMobileBearerToken(request.headers);
+    if (!token) return mobileUnauthorized();
+    const payload = await verifyMobileBearerToken(token);
+    if (!payload || payload.kind !== "rider") {
+      return NextResponse.json(
+        { error: "Delivery partner bearer token required.", code: "FORBIDDEN" },
+        { status: 403 },
+      );
+    }
+    return NextResponse.next();
   }
 
   // The staff area runs on its own session, gated separately from the manager.
@@ -120,10 +158,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   return NextResponse.next();
 }
 
-// Run on pages + mobile API. Other `/api/*` routes are excluded from proxy.
+// Run on pages + mobile/customer/delivery APIs. Other `/api/*` routes are excluded from proxy.
 export const config = {
   matcher: [
     "/((?!api|_next/static|_next/image|.*\\..*).*)",
     "/api/mobile/:path*",
+    "/api/customer/:path*",
+    "/api/delivery/:path*",
   ],
 };

@@ -84,7 +84,7 @@ const lineCreate = (items: OrderLineWriteData[]) => {
   }));
 };
 
-export const createOrder = (
+const insertOrder = (
   data: CreateOrderData,
 ): Promise<OrderWithRelations> =>
   prisma.order.create({
@@ -106,16 +106,53 @@ export const createOrder = (
     include: ORDER_INCLUDE,
   });
 
+/** True when `err` is a Prisma unique violation (P2002) on `field`. */
+const isUniqueViolationOn = (err: unknown, field: string): boolean => {
+  if (!err || typeof err !== "object") return false;
+  const e = err as { code?: string; meta?: unknown; message?: string };
+  if (e.code !== "P2002") return false;
+  const where = `${JSON.stringify(e.meta ?? {})} ${e.message ?? ""}`;
+  return where.includes(field);
+};
+
+const ORDER_NUMBER_RETRIES = 5;
+
+/**
+ * Creates an order. `orderNumber` is computed as max+1 by the caller, so two
+ * tills ordering at the same moment can pick the same number; on that unique
+ * clash we take the next free number and retry instead of failing the order.
+ */
+export const createOrder = async (
+  data: CreateOrderData,
+): Promise<OrderWithRelations> => {
+  let attempt: CreateOrderData = data;
+  for (let i = 0; ; i++) {
+    try {
+      return await insertOrder(attempt);
+    } catch (err) {
+      if (i < ORDER_NUMBER_RETRIES && isUniqueViolationOn(err, "orderNumber")) {
+        const next = (await maxOrderNumber(data.restaurantId)) + 1;
+        attempt = { ...attempt, orderNumber: Math.max(next, attempt.orderNumber + 1) };
+        continue;
+      }
+      throw err;
+    }
+  }
+};
+
 export const findOrderById = (
   id: string,
 ): Promise<OrderWithRelations | null> =>
   prisma.order.findUnique({ where: { id }, include: ORDER_INCLUDE });
 
+/** Idempotency keys are scoped per restaurant, so one tenant can never read
+ *  back another tenant's order by reusing or guessing its key. */
 export const findOrderByIdempotencyKey = (
+  restaurantId: string,
   key: string,
 ): Promise<OrderWithRelations | null> =>
   prisma.order.findUnique({
-    where: { idempotencyKey: key },
+    where: { restaurantId_idempotencyKey: { restaurantId, idempotencyKey: key } },
     include: ORDER_INCLUDE,
   });
 
@@ -346,3 +383,60 @@ export const aggregateSettledBetween = async (
   });
   return { sum: Number(result._sum.grandTotal ?? 0), count: result._count };
 };
+
+/** Move an open order to another dining table (sets orderType to DINE_IN). */
+export const moveOrderToTable = (
+  orderId: string,
+  tableId: string,
+  tableLabel: string,
+): Promise<OrderWithRelations> =>
+  prisma.order.update({
+    where: { id: orderId },
+    data: {
+      orderType: "DINE_IN",
+      tableId,
+      tableLabel,
+    },
+    include: ORDER_INCLUDE,
+  });
+
+/**
+ * Atomically merge all non-void items from a source open order into a target
+ * open order, then mark the source order VOID with a clear merge note.
+ */
+export const mergeOrdersIntoTarget = (
+  sourceOrderId: string,
+  targetOrderId: string,
+  targetOrderNumber: number,
+  voidedById: string | null,
+): Promise<OrderWithRelations> =>
+  prisma.$transaction(async (tx) => {
+    const existingCount = await tx.orderItem.count({
+      where: { orderId: targetOrderId },
+    });
+    const sourceItems = await tx.orderItem.findMany({
+      where: { orderId: sourceOrderId, state: { not: "VOID" } },
+      orderBy: { sortOrder: "asc" },
+    });
+    for (let i = 0; i < sourceItems.length; i += 1) {
+      await tx.orderItem.update({
+        where: { id: sourceItems[i].id },
+        data: {
+          orderId: targetOrderId,
+          sortOrder: existingCount + i,
+        },
+      });
+    }
+    await tx.order.update({
+      where: { id: sourceOrderId },
+      data: {
+        status: "VOID",
+        voidedById,
+        voidReason: `Merged into order #${targetOrderNumber}`,
+      },
+    });
+    return tx.order.findUniqueOrThrow({
+      where: { id: targetOrderId },
+      include: ORDER_INCLUDE,
+    });
+  });

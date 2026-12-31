@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { AdminShell } from "@/components/admin/admin-shell";
-import { requireAdminPage } from "@/lib/admin-auth";
+import { requireSuperAdminPage } from "@/lib/admin-auth";
 
 export default async function AdminLayout({
   children,
@@ -10,6 +10,6 @@ export default async function AdminLayout({
 }) {
   // Defense in depth: the edge proxy blocks unauthenticated requests, and this
   // DB-backed role check keeps /admin locked to admins only.
-  await requireAdminPage();
+  await requireSuperAdminPage();
   return <AdminShell>{children}</AdminShell>;
 }

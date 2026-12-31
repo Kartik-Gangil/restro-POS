@@ -7,6 +7,7 @@ import {
   StoreIcon,
 } from "lucide-react"
 
+import { DeliverySettingsCard } from "@/components/settings/delivery-settings-card"
 import { GalleryManager } from "@/components/settings/gallery-manager"
 import { InvoiceFooterCard } from "@/components/settings/invoice-footer-card"
 import { LocationMapCard } from "@/components/settings/location-map-card"
@@ -33,6 +34,7 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs"
 import { getManagerContextOrNull } from "@/lib/manager-auth"
+import { getDeliverySettings } from "@/services/delivery-admin.service"
 import {
   getInvoiceFooterNote,
   getRestaurantProfile,
@@ -77,6 +79,7 @@ export default async function SettingsPage() {
   const pinStatus = await getPinStatus(ctx.userId)
   const selfOrderEnabled = await getSelfOrderEnabled(ctx.restaurantId)
   const invoiceFooter = await getInvoiceFooterNote(ctx.restaurantId)
+  const deliverySettings = await getDeliverySettings(ctx.restaurantId)
 
   const essentials: (string | null)[] = [
     profile.name,
@@ -148,11 +151,16 @@ export default async function SettingsPage() {
             />
           </TabsContent>
 
-          <TabsContent value="ordering" keepMounted>
+          <TabsContent
+            value="ordering"
+            keepMounted
+            className="flex flex-col gap-6"
+          >
             <SelfOrderCard
               enabled={selfOrderEnabled}
               username={profile.username}
             />
+            <DeliverySettingsCard settings={deliverySettings} />
           </TabsContent>
 
           <TabsContent
@@ -207,4 +215,3 @@ export default async function SettingsPage() {
     </div>
   )
 }
-

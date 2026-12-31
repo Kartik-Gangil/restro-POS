@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useRef, useEffect, useCallback } from "react"
+import { useRouter } from "next/navigation"
 
 import { CoffeeIcon } from "lucide-react"
 
@@ -11,6 +12,7 @@ import {
 import {
   emailLoginAction,
   emailSignupAction,
+  requestPasswordResetAction,
   verifyFirebaseAction,
 } from "@/actions/auth.actions"
 import { PhoneInput } from "@/components/phone-input"
@@ -25,7 +27,11 @@ import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useServerAction } from "@/hooks/use-server-action"
 import { cn } from "@/lib/utils"
-import { emailLoginSchema, emailSignupSchema } from "@/lib/validators/auth"
+import {
+  emailLoginSchema,
+  emailSignupSchema,
+  forgotPasswordSchema,
+} from "@/lib/validators/auth"
 import { phoneSchema } from "@/lib/validators/shared"
 import {
   initFirebaseClient,
@@ -50,12 +56,13 @@ const toAuthMessage = (raw: string) => AUTH_ERROR_MESSAGES[raw] ?? raw
 
 type Step = "phone" | "pin" | "code"
 type AuthMethod = "phone" | "email"
-type EmailMode = "signup" | "login"
+type EmailMode = "signup" | "login" | "forgot"
 
 export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
+  const router = useRouter()
   const [authMethod, setAuthMethod] = useState<AuthMethod>("phone")
   const [emailMode, setEmailMode] = useState<EmailMode>("signup")
   const [step, setStep] = useState<Step>("phone")
@@ -67,6 +74,7 @@ export function LoginForm({
   const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [sendingSms, setSendingSms] = useState(false)
+  const [resetSent, setResetSent] = useState(false)
 
   // Firebase confirmation result (returned by signInWithPhoneNumber)
   const confirmationRef = useRef<ConfirmationResult | null>(null)
@@ -137,7 +145,9 @@ export function LoginForm({
   })
 
   const verifyPin = useServerAction(verifyPinAction, {
-    redirectTo: "/dashboard",
+    onSuccess: (data) => {
+      router.push(data?.redirectTo ?? "/dashboard")
+    },
     onError: (message) => {
       setError(toAuthMessage(message))
       if (message === "PIN_LOCKED") {
@@ -148,7 +158,9 @@ export function LoginForm({
   })
 
   const verifyFirebase = useServerAction(verifyFirebaseAction, {
-    redirectTo: "/dashboard",
+    onSuccess: (data) => {
+      router.push(data?.redirectTo ?? "/dashboard")
+    },
     onError: (message) => setError(toAuthMessage(message)),
   })
 
@@ -158,7 +170,17 @@ export function LoginForm({
   })
 
   const emailLogin = useServerAction(emailLoginAction, {
-    redirectTo: "/dashboard",
+    onSuccess: (data) => {
+      router.push(data?.redirectTo ?? "/dashboard")
+    },
+    onError: (message) => setError(toAuthMessage(message)),
+  })
+
+  const forgotPassword = useServerAction(requestPasswordResetAction, {
+    onSuccess: () => {
+      setError(null)
+      setResetSent(true)
+    },
     onError: (message) => setError(toAuthMessage(message)),
   })
 
@@ -235,11 +257,29 @@ export function LoginForm({
   const toggleEmailMode = () => {
     setError(null)
     setPassword("")
+    setResetSent(false)
     setEmailMode((prev) => (prev === "signup" ? "login" : "signup"))
+  }
+
+  const openForgotPassword = () => {
+    setError(null)
+    setPassword("")
+    setResetSent(false)
+    setEmailMode("forgot")
   }
 
   const handleEmailSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (emailMode === "forgot") {
+      const parsed = forgotPasswordSchema.safeParse({ email })
+      if (!parsed.success) {
+        setError(parsed.error.issues[0]?.message ?? "Enter a valid email")
+        return
+      }
+      setError(null)
+      forgotPassword.execute(parsed.data)
+      return
+    }
     if (emailMode === "signup") {
       const parsed = emailSignupSchema.safeParse({ name, email, password })
       if (!parsed.success) {
@@ -262,7 +302,7 @@ export function LoginForm({
     emailLogin.execute(parsed.data)
   }
 
-  const emailBusy = emailSignup.isPending || emailLogin.isPending
+  const emailBusy = emailSignup.isPending || emailLogin.isPending || forgotPassword.isPending
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
@@ -485,46 +525,98 @@ export function LoginForm({
                   required
                 />
               </Field>
-              <Field>
-                <FieldLabel htmlFor="auth-password">Password</FieldLabel>
-                <Input
-                  id="auth-password"
-                  type="password"
-                  autoComplete={
-                    emailMode === "signup" ? "new-password" : "current-password"
-                  }
-                  placeholder={
-                    emailMode === "signup" ? "At least 8 characters" : "••••••••"
-                  }
-                  value={password}
-                  onChange={(event) => {
-                    setPassword(event.target.value)
-                    if (error) {
-                      setError(null)
+              {emailMode !== "forgot" ? (
+                <Field>
+                  <div className="flex items-center justify-between">
+                    <FieldLabel htmlFor="auth-password">Password</FieldLabel>
+                    {emailMode === "login" ? (
+                      <button
+                        type="button"
+                        className="text-xs text-muted-foreground underline hover:text-foreground"
+                        onClick={openForgotPassword}
+                        disabled={emailBusy}
+                      >
+                        Forgot password?
+                      </button>
+                    ) : null}
+                  </div>
+                  <Input
+                    id="auth-password"
+                    type="password"
+                    autoComplete={
+                      emailMode === "signup" ? "new-password" : "current-password"
                     }
-                  }}
-                  aria-invalid={error ? true : undefined}
-                  disabled={emailBusy}
-                  required
-                />
-                {error ? (
-                  <FieldDescription className="text-destructive">
-                    {error}
-                  </FieldDescription>
-                ) : null}
-              </Field>
+                    placeholder={
+                      emailMode === "signup" ? "At least 8 characters" : "••••••••"
+                    }
+                    value={password}
+                    onChange={(event) => {
+                      setPassword(event.target.value)
+                      if (error) {
+                        setError(null)
+                      }
+                    }}
+                    aria-invalid={error ? true : undefined}
+                    disabled={emailBusy}
+                    required
+                  />
+                  {error ? (
+                    <FieldDescription className="text-destructive">
+                      {error}
+                    </FieldDescription>
+                  ) : null}
+                </Field>
+              ) : (
+                <>
+                  {error ? (
+                    <FieldDescription className="text-destructive">
+                      {error}
+                    </FieldDescription>
+                  ) : null}
+                  {resetSent ? (
+                    <FieldDescription className="text-foreground">
+                      If an account exists for that email, a password reset link
+                      has been sent. Check your inbox (valid for 30 minutes).
+                    </FieldDescription>
+                  ) : (
+                    <FieldDescription>
+                      Enter your registered email and we&apos;ll send you a
+                      password reset link.
+                    </FieldDescription>
+                  )}
+                </>
+              )}
               <Field>
                 <Button type="submit" disabled={emailBusy}>
-                  {emailSignup.isPending
-                    ? "Creating account…"
-                    : emailLogin.isPending
-                      ? "Signing in…"
-                      : emailMode === "signup"
-                        ? "Create account"
-                        : "Sign in"}
+                  {forgotPassword.isPending
+                    ? "Sending reset link…"
+                    : emailSignup.isPending
+                      ? "Creating account…"
+                      : emailLogin.isPending
+                        ? "Signing in…"
+                        : emailMode === "forgot"
+                          ? resetSent
+                            ? "Resend reset link"
+                            : "Send reset link"
+                          : emailMode === "signup"
+                            ? "Create account"
+                            : "Sign in"}
                 </Button>
                 <FieldDescription className="text-center">
-                  {emailMode === "signup" ? (
+                  {emailMode === "forgot" ? (
+                    <button
+                      type="button"
+                      className="underline"
+                      onClick={() => {
+                        setError(null)
+                        setResetSent(false)
+                        setEmailMode("login")
+                      }}
+                      disabled={emailBusy}
+                    >
+                      Back to sign in
+                    </button>
+                  ) : emailMode === "signup" ? (
                     <>
                       Already have an account?{" "}
                       <button

@@ -8,6 +8,9 @@ vi.mock("@/services/table.service", () => ({ resolveTableForOrder: vi.fn() }));
 vi.mock("@/services/stock-depletion.service", () => ({
   depleteForLines: vi.fn(() => Promise.resolve()),
   restoreForLines: vi.fn(() => Promise.resolve()),
+  runStockMovement: vi.fn((_label: string, _orderId: string, run: () => Promise<void>) =>
+    run().then(() => true),
+  ),
 }));
 vi.mock("@/repositories/order.repository", () => ({
   addOrderItems: vi.fn(),
@@ -140,6 +143,8 @@ describe("createOrder", () => {
 
     expect(dto.orderNumber).toBe(9);
     expect(createOrderRepo).not.toHaveBeenCalled();
+    // The key is looked up inside the caller's restaurant only.
+    expect(findOrderByIdempotencyKey).toHaveBeenCalledWith("res_1", "key12345");
   });
 
   it("snapshots the line from the menu and fires it", async () => {
@@ -226,6 +231,52 @@ describe("createOrder", () => {
   });
 });
 
+describe("comp permissions", () => {
+  const compLine = {
+    menuItemId: "i1",
+    quantity: 1,
+    isComp: true,
+    compReason: "on the house",
+    modifierIds: [],
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getMenu).mockResolvedValue(makeMenu());
+    vi.mocked(createOrderRepo).mockResolvedValue(makeOrder());
+    vi.mocked(findOrderByIdempotencyKey).mockResolvedValue(null);
+    vi.mocked(maxOrderNumber).mockResolvedValue(0);
+  });
+
+  it("lets a manager comp a line", async () => {
+    await createOrder(ctx, {
+      orderType: "TAKEAWAY",
+      idempotencyKey: "key12345",
+      items: [compLine],
+    });
+    const arg = vi.mocked(createOrderRepo).mock.calls[0][0];
+    expect(arg.items[0]).toMatchObject({ isComp: true, compReason: "on the house" });
+  });
+
+  it("ignores isComp from a guest self-order", async () => {
+    await createOrder(
+      { restaurantId: "res_1", userId: null, staffId: null, source: "SELF_ORDER" },
+      { orderType: "DINE_IN", idempotencyKey: "key12345", items: [compLine] },
+    );
+    const arg = vi.mocked(createOrderRepo).mock.calls[0][0];
+    expect(arg.items[0]).toMatchObject({ isComp: false, compReason: null });
+  });
+
+  it("ignores isComp from a waiter", async () => {
+    await createOrder(
+      { restaurantId: "res_1", userId: null, staffId: "st1" },
+      { orderType: "DINE_IN", idempotencyKey: "key12345", items: [compLine] },
+    );
+    const arg = vi.mocked(createOrderRepo).mock.calls[0][0];
+    expect(arg.items[0]).toMatchObject({ isComp: false, compReason: null });
+  });
+});
+
 describe("addItems / voidLine ownership", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -255,6 +306,15 @@ describe("addItems / voidLine ownership", () => {
         items: [{ menuItemId: "i1", quantity: 1, isComp: false, modifierIds: [] }],
       }),
     ).rejects.toThrow(ORDER_FORBIDDEN);
+  });
+
+  it("voidLine rejects a settled order", async () => {
+    vi.mocked(findOrderById).mockResolvedValue(makeOrder({ status: "COMPLETED" }));
+
+    await expect(
+      voidLine(ctx, { orderId: "o1", itemId: "l1", reason: "spill" }),
+    ).rejects.toThrow(ORDER_NOT_OPEN);
+    expect(setLineState).not.toHaveBeenCalled();
   });
 
   it("voidLine rejects a line not on the order", async () => {

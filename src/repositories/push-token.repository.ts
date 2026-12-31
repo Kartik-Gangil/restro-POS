@@ -2,7 +2,7 @@ import type { PushToken } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export interface UpsertPushTokenData {
-  subjectKind: "manager" | "staff";
+  subjectKind: "manager" | "staff" | "customer" | "rider";
   subjectId: string;
   restaurantId: string | null;
   deviceId: string;
@@ -43,7 +43,7 @@ export const upsertPushToken = (
   });
 
 export const deletePushTokensForSubject = async (
-  subjectKind: "manager" | "staff",
+  subjectKind: "manager" | "staff" | "customer" | "rider",
   subjectId: string,
 ): Promise<number> => {
   const { count } = await prisma.pushToken.deleteMany({
@@ -53,7 +53,7 @@ export const deletePushTokensForSubject = async (
 };
 
 export const listPushTokensForSubject = (
-  subjectKind: "manager" | "staff",
+  subjectKind: "manager" | "staff" | "customer" | "rider",
   subjectId: string,
 ): Promise<PushToken[]> =>
   prisma.pushToken.findMany({

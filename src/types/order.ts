@@ -8,7 +8,7 @@ export type OrderLineState =
   | "SERVED"
   | "VOID";
 export type PaymentMode = "CASH" | "UPI" | "CARD" | "OTHER";
-export type OrderSource = "STAFF" | "SELF_ORDER";
+export type OrderSource = "STAFF" | "SELF_ORDER" | "CUSTOMER_APP";
 
 export interface OrderLineModifierDTO {
   readonly id: string;

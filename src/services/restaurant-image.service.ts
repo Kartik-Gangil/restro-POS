@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 
-import sharp from "sharp";
+/**
+ * Load sharp lazily: a top-level import pulls its native binary in when the
+ * module loads, so if it fails on the server every action in the importing
+ * file (e.g. "create category") crashes, not just image uploads.
+ */
+const loadSharp = async () => (await import("sharp")).default;
 
 import { deleteObject, publicUrl, putObject } from "@/lib/storage";
 import {
@@ -36,13 +41,13 @@ const validate = (file: UploadFile): void => {
   }
 };
 
-const optimise = (
+const optimise = async (
   buffer: Buffer,
   width: number,
   height: number,
   fit: "inside" | "cover",
 ): Promise<Buffer> =>
-  sharp(buffer)
+  (await loadSharp())(buffer)
     .rotate()
     .resize({ width, height, fit, withoutEnlargement: fit === "inside" })
     .webp({ quality: 82 })

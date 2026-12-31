@@ -48,3 +48,17 @@ export const emailLoginSchema = z.object({
     .max(128, "Password must be 128 characters or fewer"),
 });
 export type EmailLoginInput = z.infer<typeof emailLoginSchema>;
+
+export const forgotPasswordSchema = z.object({
+  email: emailSchema,
+});
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z.object({
+  token: z.string().trim().min(1, "Reset token is required"),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(128, "Password must be 128 characters or fewer"),
+});
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
