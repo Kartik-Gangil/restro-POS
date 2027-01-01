@@ -22,14 +22,88 @@ import { Input } from "@/components/ui/input";
 import type { ConfigurablePaymentProvider } from "@/lib/validators/payment-config";
 import type { RestaurantPaymentConfigDTO } from "@/services/payment-config.service";
 
-const PROVIDER_LABELS: Record<ConfigurablePaymentProvider, string> = {
-  RAZORPAY: "Razorpay",
-  PAYTM: "Paytm",
-  PHONEPE: "PhonePe",
-  STRIPE: "Stripe",
-  PINE_LABS: "Pine Labs",
-  MOSAMBEE: "Mosambee",
-  BHARATPE: "BharatPe",
+interface ProviderFieldMeta {
+  readonly label: string;
+  readonly keyIdLabel: string;
+  readonly keyIdPlaceholder: string;
+  readonly keySecretLabel: string;
+  readonly keySecretPlaceholder: string;
+  readonly webhookLabel: string;
+  readonly webhookPlaceholder: string;
+  readonly helpText: string;
+}
+
+const PROVIDER_META: Record<ConfigurablePaymentProvider, ProviderFieldMeta> = {
+  RAZORPAY: {
+    label: "Razorpay",
+    keyIdLabel: "Key ID",
+    keyIdPlaceholder: "rzp_test_xxxxxxxxxxxx",
+    keySecretLabel: "Key Secret",
+    keySecretPlaceholder: "Enter Razorpay Key Secret",
+    webhookLabel: "Webhook Secret (optional)",
+    webhookPlaceholder: "Enter Razorpay webhook secret",
+    helpText: "Razorpay Dashboard → Account & Settings → API Keys.",
+  },
+  PAYTM: {
+    label: "Paytm",
+    keyIdLabel: "Merchant ID (MID)",
+    keyIdPlaceholder: "Enter Paytm MID",
+    keySecretLabel: "Merchant Key",
+    keySecretPlaceholder: "Enter Paytm Merchant Key",
+    webhookLabel: "Checksum / Webhook Secret (optional)",
+    webhookPlaceholder: "Enter Paytm webhook verification secret",
+    helpText: "Paytm for Business Dashboard → Developer Settings → API Keys.",
+  },
+  PHONEPE: {
+    label: "PhonePe",
+    keyIdLabel: "Merchant ID",
+    keyIdPlaceholder: "Enter PhonePe Merchant ID",
+    keySecretLabel: "Salt Key",
+    keySecretPlaceholder: "Enter PhonePe Salt Key",
+    webhookLabel: "Salt Index / Webhook Secret (optional)",
+    webhookPlaceholder: "e.g. 1 (or webhook signing secret)",
+    helpText: "PhonePe Business Dashboard → Developer Settings → API Keys.",
+  },
+  STRIPE: {
+    label: "Stripe",
+    keyIdLabel: "Publishable Key",
+    keyIdPlaceholder: "pk_test_xxxxxxxxxxxx",
+    keySecretLabel: "Secret Key",
+    keySecretPlaceholder: "sk_test_xxxxxxxxxxxx",
+    webhookLabel: "Webhook Signing Secret (optional)",
+    webhookPlaceholder: "whsec_xxxxxxxxxxxx",
+    helpText: "Stripe Dashboard → Developers → API Keys & Webhooks.",
+  },
+  PINE_LABS: {
+    label: "Pine Labs",
+    keyIdLabel: "Merchant ID",
+    keyIdPlaceholder: "Enter Pine Labs Merchant ID",
+    keySecretLabel: "Client Secret / Access Key",
+    keySecretPlaceholder: "Enter Pine Labs Client Secret",
+    webhookLabel: "Webhook Secret (optional)",
+    webhookPlaceholder: "Enter Pine Labs webhook secret",
+    helpText: "Pine Labs Plural / Online Merchant Portal → API Credentials.",
+  },
+  MOSAMBEE: {
+    label: "Mosambee",
+    keyIdLabel: "Merchant ID",
+    keyIdPlaceholder: "Enter Mosambee Merchant ID",
+    keySecretLabel: "API Key / Password",
+    keySecretPlaceholder: "Enter Mosambee API Key or Password",
+    webhookLabel: "Webhook Secret (optional)",
+    webhookPlaceholder: "Enter Mosambee webhook secret",
+    helpText: "Provided by your Mosambee merchant onboarding kit.",
+  },
+  BHARATPE: {
+    label: "BharatPe",
+    keyIdLabel: "Merchant ID",
+    keyIdPlaceholder: "Enter BharatPe Merchant ID",
+    keySecretLabel: "API Token / Secret",
+    keySecretPlaceholder: "Enter BharatPe API Token",
+    webhookLabel: "Webhook Secret (optional)",
+    webhookPlaceholder: "Enter BharatPe webhook secret",
+    helpText: "BharatPe Merchant Portal → Integration / API Settings.",
+  },
 };
 
 export function PaymentProvidersCard({
@@ -45,8 +119,8 @@ export function PaymentProvidersCard({
     configs.find((c) => c.isDefault)?.provider ?? "RAZORPAY",
   );
 
-  const current =
-    configs.find((c) => c.provider === selected) ?? configs[0];
+  const current = configs.find((c) => c.provider === selected) ?? configs[0];
+  const meta = PROVIDER_META[selected];
 
   const [isEnabled, setIsEnabled] = useState(current?.isEnabled ?? false);
   const [isDefault, setIsDefault] = useState(current?.isDefault ?? false);
@@ -90,7 +164,7 @@ export function PaymentProvidersCard({
         setError(res.error ?? "Failed to save configuration.");
         return;
       }
-      setNotice(`${PROVIDER_LABELS[selected]} saved securely (encrypted at rest).`);
+      setNotice(`${meta.label} saved securely (encrypted at rest).`);
       setKeyId("");
       setKeySecret("");
       setWebhookSecret("");
@@ -110,7 +184,7 @@ export function PaymentProvidersCard({
         setError(res.error ?? "Failed to remove configuration.");
         return;
       }
-      setNotice(`${PROVIDER_LABELS[selected]} configuration removed.`);
+      setNotice(`${meta.label} configuration removed.`);
       setIsEnabled(false);
       setIsDefault(false);
       setKeyId("");
@@ -146,7 +220,7 @@ export function PaymentProvidersCard({
                   : "hover:bg-muted"
               }`}
             >
-              <span>{PROVIDER_LABELS[cfg.provider]}</span>
+              <span>{PROVIDER_META[cfg.provider].label}</span>
               {cfg.isEnabled && (
                 <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
                   {cfg.isDefault ? "Default" : "On"}
@@ -167,7 +241,7 @@ export function PaymentProvidersCard({
                 checked={isEnabled}
                 onChange={(e) => setIsEnabled(e.target.checked)}
               />
-              Enable {PROVIDER_LABELS[selected]}
+              Enable {meta.label}
             </label>
             <label className="flex items-center gap-2 text-sm">
               <input
@@ -191,7 +265,7 @@ export function PaymentProvidersCard({
           </div>
 
           <Field>
-            <FieldLabel htmlFor="pg-key-id">Key ID / Merchant ID</FieldLabel>
+            <FieldLabel htmlFor="pg-key-id">{meta.keyIdLabel}</FieldLabel>
             <Input
               id="pg-key-id"
               type="text"
@@ -200,14 +274,14 @@ export function PaymentProvidersCard({
               placeholder={
                 current?.keyIdHint
                   ? `Saved (${current.keyIdHint}) — leave blank to keep`
-                  : "Enter key or merchant ID"
+                  : meta.keyIdPlaceholder
               }
             />
           </Field>
 
           <Field>
             <FieldLabel htmlFor="pg-key-secret">
-              Key Secret / Salt Key
+              {meta.keySecretLabel}
             </FieldLabel>
             <Input
               id="pg-key-secret"
@@ -218,14 +292,14 @@ export function PaymentProvidersCard({
               placeholder={
                 current?.hasKeySecret
                   ? "Saved — leave blank to keep"
-                  : "Enter secret key"
+                  : meta.keySecretPlaceholder
               }
             />
           </Field>
 
           <Field className="sm:col-span-2">
             <FieldLabel htmlFor="pg-webhook-secret">
-              Webhook Secret (optional)
+              {meta.webhookLabel}
             </FieldLabel>
             <Input
               id="pg-webhook-secret"
@@ -236,11 +310,11 @@ export function PaymentProvidersCard({
               placeholder={
                 current?.hasWebhookSecret
                   ? "Saved — leave blank to keep"
-                  : "Optional webhook signing secret"
+                  : meta.webhookPlaceholder
               }
             />
             <FieldDescription>
-              Webhook endpoint:{" "}
+              {meta.helpText} Webhook endpoint:{" "}
               <code>
                 /api/customer/webhooks/payments/{selected.toLowerCase()}
               </code>
@@ -258,13 +332,13 @@ export function PaymentProvidersCard({
                 className="text-destructive hover:text-destructive"
               >
                 <Trash2Icon className="mr-1 size-3.5" />
-                Remove {PROVIDER_LABELS[selected]}
+                Remove {meta.label}
               </Button>
             ) : (
               <span />
             )}
             <Button type="submit" disabled={isPending}>
-              {isPending ? "Saving..." : `Save ${PROVIDER_LABELS[selected]}`}
+              {isPending ? "Saving..." : `Save ${meta.label}`}
             </Button>
           </div>
         </form>
