@@ -5,7 +5,7 @@
  */
 const loadSharp = async () => (await import("sharp")).default;
 
-import { deleteObject, publicUrl, putObject } from "@/lib/storage";
+import { deleteObject, getStorageDriver, publicUrl, putObject } from "@/lib/storage";
 import {
   findStaffById,
   setStaffPhoto,
@@ -49,13 +49,23 @@ export const uploadStaffPhoto = async (
     throw new Error(IMAGE_TOO_LARGE);
   }
   await assertOwned(restaurantId, staffId);
-  const optimised = await (await loadSharp())(file.buffer)
-    .rotate()
-    .resize({ width: 512, height: 512, fit: "cover" })
-    .webp({ quality: 82 })
-    .toBuffer();
+  let uploadBuffer = file.buffer;
+  let uploadType = file.type;
+  if (getStorageDriver() !== "cloudinary") {
+    try {
+      const sharp = await loadSharp();
+      uploadBuffer = await sharp(file.buffer)
+        .rotate()
+        .resize({ width: 512, height: 512, fit: "cover" })
+        .webp({ quality: 82 })
+        .toBuffer();
+      uploadType = "image/webp";
+    } catch {
+      // Fallback to original validated image if sharp/libvips is unavailable.
+    }
+  }
   const key = `staff/${staffId}/photo.webp`;
-  await putObject(key, optimised, "image/webp");
+  await putObject(key, uploadBuffer, uploadType);
   const url = `${publicUrl(key)}?v=${Date.now()}`;
   await setStaffPhoto(staffId, url);
   return url;

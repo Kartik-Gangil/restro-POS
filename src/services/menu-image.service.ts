@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
  */
 const loadSharp = async () => (await import("sharp")).default;
 
-import { deleteObject, publicUrl, putObject } from "@/lib/storage";
+import { deleteObject, getStorageDriver, publicUrl, putObject } from "@/lib/storage";
 import type { MenuItemImage } from "@/generated/prisma/client";
 import { findMenuItemOwnership } from "@/repositories/menu-item.repository";
 import {
@@ -52,19 +52,37 @@ export const addItemImage = async (
     throw new Error(IMAGE_LIMIT_REACHED);
   }
 
-  const optimised = await (await loadSharp())(file.buffer)
-    .rotate()
-    .resize({
-      width: MAX_EDGE,
-      height: MAX_EDGE,
-      fit: "inside",
-      withoutEnlargement: true,
-    })
-    .webp({ quality: 80 })
-    .toBuffer();
+  const extByType: Record<string, string> = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+  };
+  let uploadBuffer = file.buffer;
+  let uploadType = file.type;
+  let ext = extByType[file.type] ?? "webp";
 
-  const key = `menu-items/${menuItemId}/${randomUUID()}.webp`;
-  await putObject(key, optimised, "image/webp");
+  if (getStorageDriver() !== "cloudinary") {
+    try {
+      const sharp = await loadSharp();
+      uploadBuffer = await sharp(file.buffer)
+        .rotate()
+        .resize({
+          width: MAX_EDGE,
+          height: MAX_EDGE,
+          fit: "inside",
+          withoutEnlargement: true,
+        })
+        .webp({ quality: 80 })
+        .toBuffer();
+      uploadType = "image/webp";
+      ext = "webp";
+    } catch {
+      // Serverless fallback: upload original validated image if native sharp/libvips fails to load.
+    }
+  }
+
+  const key = `menu-items/${menuItemId}/${randomUUID()}.${ext}`;
+  await putObject(key, uploadBuffer, uploadType);
 
   return createMenuItemImage({
     menuItemId,
