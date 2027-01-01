@@ -160,6 +160,17 @@ export const assignDeliveryPartner = async (
   if (!order || order.restaurantId !== restaurantId) {
     throw new Error("Order not found.");
   }
+  const existingDelivery = await findOrderDeliveryByOrderId(
+    restaurantId,
+    input.orderId,
+  );
+  if (
+    existingDelivery &&
+    (existingDelivery.status === "DELIVERED" ||
+      existingDelivery.status === "CANCELLED")
+  ) {
+    throw new Error("Cannot assign or reassign a rider after delivery is completed or cancelled.");
+  }
   const partner = await findOwnedDeliveryPartner(
     restaurantId,
     input.deliveryPartnerId,

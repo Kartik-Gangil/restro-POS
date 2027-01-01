@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { ArrowLeftIcon } from "lucide-react";
 
 import { RestaurantActiveToggle } from "@/components/admin/restaurant-controls";
+import { RestaurantMembersPanel } from "@/components/shared/restaurant-members-panel";
+import { listRestaurantMembersForView } from "@/services/restaurant-member.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { isSuperAdmin, requireAdminPage } from "@/lib/admin-auth";
 import { cn } from "@/lib/utils";
@@ -17,9 +19,15 @@ export default async function AdminRestaurantDetailPage({
   readonly params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [ctx, detail] = await Promise.all([
+  const [ctx, detail, membersResult] = await Promise.all([
     requireAdminPage(),
     getRestaurantAdminDetail(id),
+    listRestaurantMembersForView(id)
+      .then((view) => ({ view, error: null as string | null }))
+      .catch((err: unknown) => ({
+        view: null,
+        error: err instanceof Error ? err.message : "Failed to load team members.",
+      })),
   ]);
   if (!detail) {
     notFound();
@@ -58,6 +66,19 @@ export default async function AdminRestaurantDetailPage({
         <Kpi label="Completed Orders" value={String(stats.totalOrders)} sub={`AOV: ${inr(stats.avgOrderValue)} · Void: ${stats.voidCount}`} />
         <Kpi label="Expiring Stock (7d)" value={String(stats.expiringSoonCount)} sub={`${staff.length} staff · ${deliveryPartners.length} riders`} />
       </div>
+
+      {membersResult.view ? (
+        <RestaurantMembersPanel
+          restaurantId={restaurant.id}
+          members={membersResult.view.members}
+          canEdit={canEdit}
+          scopeLabel="Super Admin scope: enroll new or existing users into this restaurant as Manager or Restaurant Admin."
+        />
+      ) : (
+        <div className="border-destructive/40 bg-destructive/5 text-destructive rounded-lg border p-4 text-sm">
+          Could not load Team &amp; Access panel: {membersResult.error}
+        </div>
+      )}
 
       <div className="overflow-x-auto rounded-lg border">
         <div className="border-b px-4 py-3 font-semibold">

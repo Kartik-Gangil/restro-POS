@@ -37,6 +37,9 @@ export function DeliveryAssignmentCard({
   );
   const [generateOtp, setGenerateOtp] = useState(!delivery?.hasOtp);
   const [latestOtp, setLatestOtp] = useState<string | null>(null);
+  const isDelivered = delivery?.status === "DELIVERED";
+  const isFinalized =
+    isDelivered || delivery?.status === "CANCELLED";
 
   const assign = useServerAction(assignDeliveryPartnerAction, {
     refresh: true,
@@ -57,7 +60,11 @@ export function DeliveryAssignmentCard({
             <div>
               <CardTitle className="text-base">Delivery assignment</CardTitle>
               <CardDescription>
-                Assign an active delivery partner and optionally generate a 4-digit delivery OTP.
+                {isDelivered
+                  ? "Delivery completed."
+                  : isFinalized
+                    ? "Delivery cancelled."
+                    : "Assign an active delivery partner and optionally generate a 4-digit delivery OTP."}
               </CardDescription>
             </div>
             <Badge variant="secondary">
@@ -68,12 +75,12 @@ export function DeliveryAssignmentCard({
         <CardContent className="flex flex-col gap-3">
           {delivery?.deliveryPartner ? (
             <p className="text-sm">
-              Assigned to{" "}
+              {isDelivered ? "Delivered by " : "Assigned to "}
               <span className="font-medium">
                 {delivery.deliveryPartner.name}
               </span>{" "}
               ({delivery.deliveryPartner.phone})
-              {delivery.hasOtp ? " · OTP enabled" : ""}
+              {!isFinalized && delivery.hasOtp ? " · OTP enabled" : ""}
             </p>
           ) : (
             <p className="text-muted-foreground text-sm">
@@ -91,7 +98,13 @@ export function DeliveryAssignmentCard({
             </div>
           ) : null}
 
-          {activePartners.length === 0 ? (
+          {isFinalized ? (
+            <p className="text-muted-foreground text-sm">
+              {isDelivered
+                ? "This order has been delivered. Rider assignment is closed."
+                : "This delivery is cancelled. Rider assignment is closed."}
+            </p>
+          ) : activePartners.length === 0 ? (
             <p className="text-muted-foreground text-sm">
               No active riders available. Add one under{" "}
               <a

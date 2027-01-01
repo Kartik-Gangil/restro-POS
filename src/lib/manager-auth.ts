@@ -1,3 +1,4 @@
+import { findFirstRestaurantByMember } from "@/repositories/restaurant-member.repository";
 import { findFirstRestaurantByOwner } from "@/repositories/restaurant.repository";
 
 import { getCurrentUserId } from "./auth-helpers";
@@ -8,8 +9,8 @@ export interface ManagerContext {
 }
 
 /**
- * Resolve the signed-in manager and their (single, v1) restaurant. Returns null
- * if there's no session or the user owns no restaurant yet.
+ * Resolve the signed-in user and their active restaurant.
+ * Checks direct ownership first, then RestaurantMember enrollment.
  */
 export const getManagerContextOrNull =
   async (): Promise<ManagerContext | null> => {
@@ -17,9 +18,13 @@ export const getManagerContextOrNull =
     if (!userId) {
       return null;
     }
-    const restaurant = await findFirstRestaurantByOwner(userId);
-    if (!restaurant) {
+    const owned = await findFirstRestaurantByOwner(userId);
+    if (owned) {
+      return { userId, restaurantId: owned.id };
+    }
+    const memberRestaurant = await findFirstRestaurantByMember(userId);
+    if (!memberRestaurant) {
       return null;
     }
-    return { userId, restaurantId: restaurant.id };
+    return { userId, restaurantId: memberRestaurant.id };
   };

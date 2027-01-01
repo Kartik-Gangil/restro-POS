@@ -108,6 +108,9 @@ enum PaymentProvider {
   PAYTM
   PHONEPE
   STRIPE
+  PINE_LABS
+  MOSAMBEE
+  BHARATPE
 }
 
 enum PaymentStatus {
@@ -146,6 +149,7 @@ model User {
   updatedAt       DateTime  @updatedAt
 
   ownedRestaurants Restaurant[] @relation("RestaurantOwner")
+  restaurantMemberships RestaurantMember[]
 
   @@index([role])
 }
@@ -244,9 +248,29 @@ model Restaurant {
   purchaseOrders   PurchaseOrder[]
   coupons          Coupon[]
   auditLogs        AuditLog[]
+  members          RestaurantMember[]
+  paymentConfigs   RestaurantPaymentConfig[]
 
   @@index([ownerId])
   @@index([isActive])
+}
+
+/// Grants a User access to manage or administer a specific Restaurant.
+/// Supports both co-admins (scoped to this restaurant only) and managers.
+model RestaurantMember {
+  id           String   @id @default(cuid())
+  restaurantId String
+  userId       String
+  role         UserRole @default(MANAGER)
+  addedById    String?
+  createdAt    DateTime @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([restaurantId, userId])
+  @@index([restaurantId])
+  @@index([userId])
 }
 
 /// A restaurant gallery image (Supabase Storage). Logo/cover are columns on
@@ -586,6 +610,31 @@ model Payment {
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@index([orderId])
+}
+
+/// Per-restaurant payment gateway configuration (credentials encrypted at rest with AES-256-GCM).
+/// Managed exclusively by Restaurant Admin / owner — SUPER_ADMIN has no access.
+model RestaurantPaymentConfig {
+  id                     String          @id @default(cuid())
+  restaurantId           String
+  provider               PaymentProvider
+  isEnabled              Boolean         @default(false)
+  isDefault              Boolean         @default(false)
+  mode                   String          @default("TEST")
+  keyIdEncrypted         String?
+  keySecretEncrypted     String?
+  webhookSecretEncrypted String?
+  keyIdHint              String?
+  keySecretHash          String?
+  webhookSecretHash      String?
+  configuredById         String?
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@unique([restaurantId, provider])
+  @@index([restaurantId])
 }
 
 enum StockUnit {

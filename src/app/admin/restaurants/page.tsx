@@ -108,11 +108,19 @@ export default async function AdminRestaurantsPage() {
                     </span>
                   </td>
                   <td className="text-right">
-                    <RestaurantActiveToggle
-                      restaurantId={r.id}
-                      isActive={r.isActive}
-                      canEdit={canEdit}
-                    />
+                    <div className="flex items-center justify-end gap-2">
+                      <Link
+                        href={`/admin/restaurants/${r.id}`}
+                        className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+                      >
+                        Manage
+                      </Link>
+                      <RestaurantActiveToggle
+                        restaurantId={r.id}
+                        isActive={r.isActive}
+                        canEdit={canEdit}
+                      />
+                    </div>
                   </td>
                 </tr>
               ))}

@@ -15,6 +15,7 @@ import {
   findUserByPhone,
 } from "@/repositories/user.repository";
 import { generateUsername } from "@/lib/username";
+import { upsertRestaurantMember } from "@/repositories/restaurant-member.repository";
 import type { Paginated } from "@/types";
 import type { RestaurantListItemDTO } from "@/types/admin";
 
@@ -110,6 +111,13 @@ export const onboardRestaurant = async (
     country: input.country,
     timezone: input.timezone ?? null,
     owner: { connect: { id: owner.id } },
+  });
+
+  await upsertRestaurantMember({
+    restaurantId: restaurant.id,
+    userId: owner.id,
+    role: "ADMIN",
+    addedById: null,
   });
 
   return {

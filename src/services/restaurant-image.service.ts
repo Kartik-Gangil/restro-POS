@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
  */
 const loadSharp = async () => (await import("sharp")).default;
 
-import { deleteObject, publicUrl, putObject } from "@/lib/storage";
+import { deleteObject, getStorageDriver, publicUrl, putObject } from "@/lib/storage";
 import {
   countRestaurantImages,
   createRestaurantImage,
@@ -46,12 +46,22 @@ const optimise = async (
   width: number,
   height: number,
   fit: "inside" | "cover",
-): Promise<Buffer> =>
-  (await loadSharp())(buffer)
-    .rotate()
-    .resize({ width, height, fit, withoutEnlargement: fit === "inside" })
-    .webp({ quality: 82 })
-    .toBuffer();
+): Promise<{ buffer: Buffer; contentType: string | null }> => {
+  if (getStorageDriver() === "cloudinary") {
+    return { buffer, contentType: null };
+  }
+  try {
+    const sharp = await loadSharp();
+    const out = await sharp(buffer)
+      .rotate()
+      .resize({ width, height, fit, withoutEnlargement: fit === "inside" })
+      .webp({ quality: 82 })
+      .toBuffer();
+    return { buffer: out, contentType: "image/webp" };
+  } catch {
+    return { buffer, contentType: null };
+  }
+};
 
 /** Upload/replace the logo (fixed key, cache-busted url). */
 export const uploadLogo = async (
@@ -61,7 +71,7 @@ export const uploadLogo = async (
   validate(file);
   const optimised = await optimise(file.buffer, 512, 512, "inside");
   const key = `restaurants/${restaurantId}/logo.webp`;
-  await putObject(key, optimised, "image/webp");
+  await putObject(key, optimised.buffer, optimised.contentType ?? file.type);
   const url = `${publicUrl(key)}?v=${Date.now()}`;
   await updateRestaurant(restaurantId, { logoUrl: url });
   return url;
@@ -80,7 +90,7 @@ export const uploadCover = async (
   validate(file);
   const optimised = await optimise(file.buffer, 1600, 500, "cover");
   const key = `restaurants/${restaurantId}/cover.webp`;
-  await putObject(key, optimised, "image/webp");
+  await putObject(key, optimised.buffer, optimised.contentType ?? file.type);
   const url = `${publicUrl(key)}?v=${Date.now()}`;
   await updateRestaurant(restaurantId, { coverUrl: url });
   return url;
@@ -103,7 +113,7 @@ export const addGalleryImage = async (
   }
   const optimised = await optimise(file.buffer, 1600, 1600, "inside");
   const key = `restaurants/${restaurantId}/gallery-${randomUUID()}.webp`;
-  await putObject(key, optimised, "image/webp");
+  await putObject(key, optimised.buffer, optimised.contentType ?? file.type);
   await createRestaurantImage({
     restaurantId,
     url: publicUrl(key),
