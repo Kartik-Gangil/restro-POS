@@ -5,9 +5,6 @@ const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
   serverExternalPackages: ["sharp"],
-  outputFileTracingIncludes: {
-    "/**": ["./node_modules/@img/**/*"],
-  },
   turbopack: {
     root: path.resolve(__dirname),
   },
