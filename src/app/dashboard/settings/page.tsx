@@ -10,6 +10,8 @@ import {
 import { DeliverySettingsCard } from "@/components/settings/delivery-settings-card"
 import { GalleryManager } from "@/components/settings/gallery-manager"
 import { InvoiceFooterCard } from "@/components/settings/invoice-footer-card"
+import { PaymentProvidersCard } from "@/components/settings/payment-providers-card"
+import { canConfigureRestaurantPayments, listPaymentConfigsForAdmin } from "@/services/payment-config.service"
 import { LocationMapCard } from "@/components/settings/location-map-card"
 import { ProfileHeader } from "@/components/settings/profile-header"
 import { RestaurantProfileForm } from "@/components/settings/restaurant-profile-form"
@@ -82,6 +84,13 @@ export default async function SettingsPage() {
   const selfOrderEnabled = await getSelfOrderEnabled(ctx.restaurantId)
   const invoiceFooter = await getInvoiceFooterNote(ctx.restaurantId)
   const deliverySettings = await getDeliverySettings(ctx.restaurantId)
+  const canConfigurePayments = await canConfigureRestaurantPayments(
+    ctx.userId,
+    ctx.restaurantId,
+  )
+  const paymentConfigs = canConfigurePayments
+    ? await listPaymentConfigsForAdmin(ctx.userId, ctx.restaurantId)
+    : []
   const [membersView, canManageMembers] = await Promise.all([
     listRestaurantMembersForView(ctx.restaurantId),
     canManageRestaurantMembers(ctx.userId, ctx.restaurantId),
@@ -176,6 +185,12 @@ export default async function SettingsPage() {
           >
             <TaxSettingsForm profile={taxProfile} />
             <InvoiceFooterCard note={invoiceFooter} />
+            {canConfigurePayments && (
+              <PaymentProvidersCard
+                restaurantId={ctx.restaurantId}
+                configs={paymentConfigs}
+              />
+            )}
           </TabsContent>
 
           <TabsContent

@@ -108,6 +108,9 @@ enum PaymentProvider {
   PAYTM
   PHONEPE
   STRIPE
+  PINE_LABS
+  MOSAMBEE
+  BHARATPE
 }
 
 enum PaymentStatus {
@@ -246,6 +249,7 @@ model Restaurant {
   coupons          Coupon[]
   auditLogs        AuditLog[]
   members          RestaurantMember[]
+  paymentConfigs   RestaurantPaymentConfig[]
 
   @@index([ownerId])
   @@index([isActive])
@@ -606,6 +610,31 @@ model Payment {
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@index([orderId])
+}
+
+/// Per-restaurant payment gateway configuration (credentials encrypted at rest with AES-256-GCM).
+/// Managed exclusively by Restaurant Admin / owner — SUPER_ADMIN has no access.
+model RestaurantPaymentConfig {
+  id                     String          @id @default(cuid())
+  restaurantId           String
+  provider               PaymentProvider
+  isEnabled              Boolean         @default(false)
+  isDefault              Boolean         @default(false)
+  mode                   String          @default("TEST")
+  keyIdEncrypted         String?
+  keySecretEncrypted     String?
+  webhookSecretEncrypted String?
+  keyIdHint              String?
+  keySecretHash          String?
+  webhookSecretHash      String?
+  configuredById         String?
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@unique([restaurantId, provider])
+  @@index([restaurantId])
 }
 
 enum StockUnit {
