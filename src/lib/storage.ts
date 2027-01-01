@@ -184,7 +184,7 @@ const cloudinaryPublicUrl = (key: string): string => {
 
 // ── Local Disk Adapter (for Lightsail / VPS deployments) ─────────────────────
 const localRoot = (): string =>
-  path.resolve(process.env.LOCAL_STORAGE_DIR?.trim() || "uploads");
+  path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.LOCAL_STORAGE_DIR?.trim() || "uploads");
 
 const resolveSafeLocalPath = (key: string): string => {
   const root = localRoot();

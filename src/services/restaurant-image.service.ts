@@ -113,7 +113,7 @@ export const addGalleryImage = async (
   }
   const optimised = await optimise(file.buffer, 1600, 1600, "inside");
   const key = `restaurants/${restaurantId}/gallery-${randomUUID()}.webp`;
-  await putObject(key, optimised, "image/webp");
+  await putObject(key, optimised.buffer, optimised.contentType ?? file.type);
   await createRestaurantImage({
     restaurantId,
     url: publicUrl(key),
